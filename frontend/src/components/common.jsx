@@ -116,7 +116,7 @@ export function ProductCard({ p }) {
         <img src={p.image} alt={p.name} loading="lazy" />
         <div className="product-badges">
           {p.discountPercent > 0 && <span className="badge text-bg-danger">-{p.discountPercent}%</span>}
-          {p.isNew && <span className="badge text-bg-info">New</span>}
+          {p.isNew && <span className="badge text-bg-info">NEW</span>}
           {!p.inStock && <span className="badge text-bg-secondary">Out of stock</span>}
         </div>
       </Link>
@@ -133,20 +133,17 @@ export function ProductCard({ p }) {
         </div>
       )}
       <div className="card-body d-flex flex-column">
-        <div className="small text-muted text-uppercase fw-semibold mb-1 text-truncate">{p.brand} · {p.category?.name}</div>
+        <div className="card-brand mb-1 text-truncate">{p.brand}</div>
         <Link to={`/products/${p.slug}`} className="product-title">{p.name}</Link>
-        {p.keySpecs?.length > 0 && (
-          <div className="spec-chips mb-2">{p.keySpecs.map((s) => <span key={s} className="spec-chip">{s}</span>)}</div>
-        )}
+        {p.keySpecs?.length > 0 && <div className="spec-line mb-1" title={p.keySpecs.join(' · ')}>{p.keySpecs.join(' · ')}</div>}
         <p className="small text-muted mb-2 line-clamp-2">{p.shortDescription}</p>
-        <div className="d-flex align-items-center gap-2 small mb-2">
-          <Stars value={p.avgRating} size=".8rem" />
-          <span className="text-muted">({p.ratingCount})</span>
-          {p.soldCount > 0 && <span className="text-muted ms-auto text-nowrap d-none d-sm-inline">{p.soldCount} sold</span>}
+        <div className="card-meta mb-2">
+          <Stars value={p.avgRating} size=".75rem" />
+          <span>{p.avgRating ? p.avgRating.toFixed(1) : '-'} ({p.ratingCount})</span>
+          {p.soldCount > 0 && <span className="ms-auto text-nowrap d-none d-sm-inline">{p.soldCount} sold</span>}
         </div>
-        <div className="mt-auto d-flex align-items-end justify-content-between gap-2">
+        <div className="mt-auto pt-2 border-top">
           <PriceTag price={p.price} compareAt={p.compareAtPrice} discount={p.discountPercent} from={p.variantCount > 1} stacked />
-          <Link to={`/products/${p.slug}`} className="btn btn-sm btn-outline-primary flex-shrink-0 d-none d-sm-inline-block">View</Link>
         </div>
       </div>
     </div>
@@ -155,7 +152,7 @@ export function ProductCard({ p }) {
 
 // A product list with page numbers. Either server-side (query -> /api/products)
 // or client-side (items). Used everywhere products are listed, as required.
-export function PagedProducts({ query, items: localItems, perPage = 4, cols = 'col-6 col-md-4 col-lg-3', empty = null, onLoaded }) {
+export function PagedProducts({ query, items: localItems, perPage = 4, cols = 'col-6 col-lg-3', empty = null, onLoaded }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const key = JSON.stringify(query || null);

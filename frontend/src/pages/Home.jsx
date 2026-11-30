@@ -1,17 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
+import { vnd } from '../lib/format';
 import { usePageMeta } from '../lib/seo';
 import { recentlyViewed } from '../lib/shopping';
 import { PagedProducts } from '../components/common';
 
 const ICONS = { laptop: 'laptop', desktop: 'pc-display', monitor: 'display', cpu: 'cpu', gpu: 'gpu-card', ram: 'memory', storage: 'device-ssd', motherboard: 'motherboard', psu: 'plug' };
-
-const SLIDES = [
-  { title: 'Build, upgrade and game with TechHaven', text: 'Laptops, desktop PCs, monitors and every component you need - free shipping from 5,000,000₫ and 10% back in loyalty points.', cta: ['Shop all products', '/products'], cta2: ['Graphics cards', '/category/graphics-cards'], tone: 'slide-a' },
-  { title: 'Hot deals on genuine hardware', text: 'Up to 30% off selected CPUs, motherboards, power supplies and more - while stocks last.', cta: ['See all deals', '/products?onSale=true&sort=discount'], cta2: ['Processors', '/category/processors'], tone: 'slide-b' },
-  { title: 'Not sure what to buy?', text: 'Tell our AI assistant your budget and how you will use it - it suggests matching products from our catalogue in seconds.', cta: ['Gaming laptops', '/products?category=laptops&tag=gaming'], cta2: ['Creator gear', '/products?tag=creator'], tone: 'slide-c' },
-];
 
 const NEEDS = [
   ['controller', 'Gaming', '/products?tag=gaming'], ['briefcase', 'Office', '/products?tag=office'],
@@ -19,61 +14,101 @@ const NEEDS = [
   ['pc-display-horizontal', 'Workstation', '/products?tag=workstation'], ['piggy-bank', 'Budget picks', '/products?tag=budget&sort=price_asc'],
 ];
 
-function Hero() {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
+const PERKS = [
+  ['truck', 'Fast delivery', 'Free from 5,000,000₫'],
+  ['shield-check', 'Genuine warranty', 'Up to 36 months'],
+  ['coin', '10% back', 'As loyalty points'],
+  ['person-check', 'Guest checkout', 'No account needed'],
+];
+
+const pad = (n) => String(n).padStart(2, '0');
+
+// The biggest discount of the moment, taken from the live catalogue.
+function DealOfTheDay() {
+  const [p, setP] = useState(null);
   useEffect(() => {
-    if (paused) return undefined;
-    const t = setInterval(() => setI((x) => (x + 1) % SLIDES.length), 6000);
-    return () => clearInterval(t);
-  }, [paused]);
-  const s = SLIDES[i];
+    api.get('/products?onSale=true&sort=discount&limit=1').then((r) => setP(r.items[0] || null)).catch(() => {});
+  }, []);
+  if (!p) return <div className="deal-card" aria-hidden="true" />;
   return (
-    <section className={`hero ${s.tone}`} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel">
-      <div className="container py-5">
-        <div className="row align-items-center g-4">
-          <div className="col-lg-7" key={i} style={{ animation: 'fadeIn .4s' }}>
-            <span className="badge text-bg-info mb-3">Genuine products · Official warranty</span>
-            <h1 className="display-5 fw-bold text-white">{s.title}</h1>
-            <p className="lead text-white-50">{s.text}</p>
-            <div className="d-flex gap-2 flex-wrap">
-              <Link to={s.cta[1]} className="btn btn-info btn-lg">{s.cta[0]}</Link>
-              <Link to={s.cta2[1]} className="btn btn-outline-light btn-lg">{s.cta2[0]}</Link>
+    <Link to={`/products/${p.slug}`} className="deal-card">
+      <div className="d-flex justify-content-between align-items-center">
+        <span className="eyebrow"><span className="dot" />Deal of the day</span>
+        <span className="badge text-bg-danger mono">-{p.discountPercent}%</span>
+      </div>
+      <div className="deal-img"><img src={p.image} alt={p.name} /></div>
+      <div className="deal-name">{p.name}</div>
+      <div className="d-flex align-items-baseline gap-2 mt-1">
+        <span className="deal-price">{vnd(p.price)}</span>
+        {p.compareAtPrice && <del>{vnd(p.compareAtPrice)}</del>}
+      </div>
+      <div className="go"><span>View the deal</span><i className="bi bi-arrow-right" /></div>
+    </Link>
+  );
+}
+
+function Hero({ productCount, categoryCount }) {
+  return (
+    <section className="home-hero">
+      <div className="container">
+        <div className="row g-3">
+          <div className="col-lg-8">
+            <div className="hero-panel">
+              <div className="eyebrow">Computers &amp; components store</div>
+              <h1 className="hero-title">The right hardware, <em>without the guesswork.</em></h1>
+              <p className="hero-lead">Laptops, desktop PCs, monitors and every part to build or upgrade one. Clear specifications, honest prices, delivered across Vietnam.</p>
+              <div className="d-flex gap-2 flex-wrap mt-4">
+                <Link to="/products" className="btn btn-primary btn-lg px-4">Shop all products</Link>
+                <Link to="/products?onSale=true&sort=discount" className="btn btn-outline-primary btn-lg px-4">Today&apos;s deals</Link>
+              </div>
+              <div className="hero-facts">
+                <div><b>{productCount || '-'}</b><span>products in stock</span></div>
+                <div><b>{categoryCount || '-'}</b><span>categories</span></div>
+                <div><b>36 mo</b><span>max. warranty</span></div>
+                <div><b>10%</b><span>back in points</span></div>
+              </div>
             </div>
           </div>
-          <div className="col-lg-5 d-none d-lg-block">
-            <div className="hero-perks">
-              {[['truck', 'Fast nationwide delivery'], ['shield-check', 'Up to 36-month warranty'], ['gem', '10% loyalty points'], ['person-check', 'Checkout without an account']].map(([ic, t]) => (
-                <div key={t} className="perk"><i className={`bi bi-${ic}`} /><span>{t}</span></div>
-              ))}
-            </div>
-          </div>
+          <div className="col-lg-4"><DealOfTheDay /></div>
         </div>
-        <div className="hero-dots">
-          {SLIDES.map((x, k) => <button key={x.title} className={k === i ? 'active' : ''} onClick={() => setI(k)} aria-label={`Slide ${k + 1}`} />)}
+        <div className="perks mt-3">
+          {PERKS.map(([icon, title, text]) => (
+            <div className="perk" key={title}><i className={`bi bi-${icon}`} /><div><b>{title}</b><span>{text}</span></div></div>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-function Section({ title, icon, link, query, items, perPage = 4, extra }) {
+function SectionHead({ index, title, sub, link, extra }) {
   return (
-    <section className="my-5">
-      <div className="d-flex align-items-center justify-content-between mb-3 gap-2 flex-wrap">
-        <h2 className="section-title"><i className={`bi bi-${icon} me-2 text-primary`} />{title}</h2>
-        <div className="d-flex align-items-center gap-2">{extra}{link && <Link to={link} className="btn btn-sm btn-link">View all <i className="bi bi-arrow-right" /></Link>}</div>
+    <div className="section-head">
+      {index && <span className="section-index">{pad(index)}</span>}
+      <h2 className="section-title">{title}</h2>
+      {sub && <span className="section-sub d-none d-md-inline">{sub}</span>}
+      <div className="d-flex align-items-center gap-3 ms-auto">
+        {extra}
+        {link && <Link to={link} className="section-link">View all <i className="bi bi-arrow-right" /></Link>}
       </div>
+    </div>
+  );
+}
+
+function Section({ index, title, sub, link, query, items, perPage = 4, extra }) {
+  return (
+    <section className="home-section">
+      <SectionHead index={index} title={title} sub={sub} link={link} extra={extra} />
       <PagedProducts query={query} items={items} perPage={perPage} />
     </section>
   );
 }
 
-// Section with brand tabs, like the category blocks of large electronics stores.
-function CategorySection({ cat }) {
+// Category block with brand tabs to narrow it down without leaving the page.
+function CategorySection({ cat, index }) {
   const [brands, setBrands] = useState([]);
   const [brand, setBrand] = useState('');
-  useEffect(() => { api.get(`/brands?category=${cat.slug}`).then((r) => setBrands(r.brands.slice(0, 5))).catch(() => {}); }, [cat.slug]);
+  useEffect(() => { api.get(`/brands?category=${cat.slug}`).then((r) => setBrands(r.brands.slice(0, 4))).catch(() => {}); }, [cat.slug]);
   const tabs = (
     <div className="brand-tabs d-none d-md-flex">
       <button className={!brand ? 'active' : ''} onClick={() => setBrand('')}>All</button>
@@ -81,7 +116,7 @@ function CategorySection({ cat }) {
     </div>
   );
   return (
-    <Section title={cat.name} icon={ICONS[cat.icon] || 'box'} link={`/category/${cat.slug}`} extra={tabs}
+    <Section index={index} title={cat.name} link={`/category/${cat.slug}`} extra={tabs}
       query={{ category: cat.slug, brand: brand || undefined, sort: 'best_selling' }} />
   );
 }
@@ -100,48 +135,47 @@ export default function Home() {
   }, []);
 
   const sectionCats = ['laptops', 'desktop-pcs', 'monitors', 'graphics-cards', 'storage'].map((s) => cats.find((c) => c.slug === s)).filter(Boolean);
+  const productCount = cats.reduce((n, c) => n + (c.productCount || 0), 0);
 
   return (
     <>
-      <Hero />
+      <Hero productCount={productCount} categoryCount={cats.length} />
       <div className="container">
-        <section className="my-4">
-          <div className="row g-2 row-cols-3 row-cols-md-5 row-cols-xl-9 justify-content-center">
-            {cats.map((c) => (
-              <div className="col" key={c.slug}>
-                <Link to={`/category/${c.slug}`} className="cat-tile">
-                  <i className={`bi bi-${ICONS[c.icon] || 'box'}`} />
-                  <span>{c.name}</span>
-                </Link>
-              </div>
+        <section className="home-section mt-4">
+          <SectionHead index={1} title="Shop by category" link="/products" />
+          <div className="cat-grid">
+            {cats.map((c, i) => (
+              <Link key={c.slug} to={`/category/${c.slug}`} className="cat-tile">
+                <span className="num">{pad(i + 1)}</span>
+                <i className={`bi bi-${ICONS[c.icon] || 'box'}`} />
+                <span className="name">{c.name}</span>
+                <span className="count">{c.productCount} products</span>
+              </Link>
             ))}
           </div>
-        </section>
-
-        <section className="my-4">
-          <h2 className="section-title mb-3"><i className="bi bi-compass me-2 text-primary" />Shop by need</h2>
-          <div className="row g-2 row-cols-2 row-cols-md-3 row-cols-xl-6">
+          <div className="need-row">
+            <span className="label">Shopping for</span>
             {NEEDS.map(([icon, label, to]) => (
-              <div className="col" key={label}><Link to={to} className="need-tile"><i className={`bi bi-${icon}`} /><span>{label}</span></Link></div>
+              <Link key={label} to={to} className="need-tile"><i className={`bi bi-${icon}`} />{label}</Link>
             ))}
           </div>
         </section>
 
-        <Section title="Hot Deals" icon="lightning-charge" link="/products?onSale=true&sort=discount" query={{ onSale: 'true', sort: 'discount' }} />
-        <Section title="New Products" icon="stars" link="/products?sort=newest" query={{ sort: 'newest' }} />
-        <Section title="Best Sellers" icon="fire" link="/products?sort=best_selling" query={{ sort: 'best_selling' }} />
-        {sectionCats.map((c) => <CategorySection key={c.slug} cat={c} />)}
+        <Section index={2} title="New Products" sub="Just arrived in the store" link="/products?sort=newest" query={{ sort: 'newest' }} />
+        <Section index={3} title="Best Sellers" sub="What other customers buy most" link="/products?sort=best_selling" query={{ sort: 'best_selling' }} />
+        <Section index={4} title="On sale now" sub="Biggest discounts first" link="/products?onSale=true&sort=discount" query={{ onSale: 'true', sort: 'discount' }} />
+        {sectionCats.map((c, i) => <CategorySection key={c.slug} cat={c} index={5 + i} />)}
 
         {brands.length > 0 && (
-          <section className="my-5">
-            <h2 className="section-title mb-3"><i className="bi bi-award me-2 text-primary" />Shop by brand</h2>
+          <section className="home-section">
+            <SectionHead title="Shop by brand" />
             <div className="brand-strip">
               {brands.map((b) => <Link key={b.name} to={`/products?brand=${encodeURIComponent(b.name)}`} className="brand-pill">{b.name}<span>{b.count}</span></Link>)}
             </div>
           </section>
         )}
 
-        {recent.length > 0 && <Section title="Recently viewed" icon="clock-history" items={recent} />}
+        {recent.length > 0 && <Section title="Recently viewed" items={recent} />}
       </div>
     </>
   );

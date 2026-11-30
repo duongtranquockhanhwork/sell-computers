@@ -243,7 +243,7 @@ export default function Catalog() {
                     <div className="col-4 col-md-3"><Link to={`/products/${p.slug}`}><img src={p.image} alt={p.name} className="img-fluid rounded-start" loading="lazy" /></Link></div>
                     <div className="col-8 col-md-9">
                       <div className="card-body">
-                        <div className="small text-muted text-uppercase fw-semibold">{p.brand} · {p.category.name}</div>
+                        <div className="card-brand">{p.brand} · {p.category.name}</div>
                         <Link to={`/products/${p.slug}`} className="product-title h6 d-block">{p.name}</Link>
                         <p className="small text-muted mb-2 d-none d-md-block">{p.shortDescription}</p>
                         <div className="d-flex align-items-center gap-3 flex-wrap">

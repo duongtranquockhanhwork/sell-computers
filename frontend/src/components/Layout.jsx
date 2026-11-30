@@ -6,6 +6,7 @@ import { useCart } from '../lib/cart';
 import { useShopping } from '../lib/shopping';
 import { CompareBar, FloatingWidgets, MiniCart } from './Widgets';
 import { vnd } from '../lib/format';
+import Logo from './Logo';
 
 function SearchBox() {
   const navigate = useNavigate();
@@ -52,7 +53,7 @@ function SearchBox() {
           onFocus={() => setOpen(true)}
           aria-label="Search products"
         />
-        <button className="btn btn-primary" type="submit" aria-label="Search"><i className="bi bi-search" /></button>
+        <button className="btn btn-primary" type="submit" aria-label="Search"><i className="bi bi-search" /><span className="d-none d-xl-inline ms-2">Search</span></button>
       </div>
       {open && suggestions.length > 0 && (
         <div className="list-group position-absolute w-100 shadow suggest-list">
@@ -84,33 +85,29 @@ export function Header() {
 
   return (
     <header className="site-header sticky-top">
-      <div className="topbar d-none d-md-block">
-        <div className="container d-flex justify-content-between small">
-          <span><i className="bi bi-truck me-1" /> Free shipping on orders from 5,000,000₫</span>
-          <span><i className="bi bi-gift me-1" /> Earn 10% back as loyalty points on every order</span>
-          <span className="d-flex gap-3">
-            <Link to="/track-order" className="text-reset text-decoration-none"><i className="bi bi-truck me-1" />Track order</Link>
-            <a href="tel:19000000" className="text-reset text-decoration-none"><i className="bi bi-telephone me-1" />1900 0000</a>
+      <div className="topbar d-none d-lg-block">
+        <div className="container d-flex justify-content-between align-items-center">
+          <span>
+            Free delivery from 5,000,000₫<span className="sep">/</span>10% back in loyalty points<span className="sep">/</span>Genuine warranty
+          </span>
+          <span>
+            <Link to="/track-order">Track an order</Link><span className="sep">/</span><a href="tel:19000000">Hotline 1900 0000</a>
           </span>
         </div>
       </div>
-      <nav className="navbar navbar-dark navbar-expand-lg">
-        <div className="container gap-2 gap-lg-3">
-          <Link to="/" className="navbar-brand fw-bold fs-4 me-0">Tech<span className="text-info">Haven</span></Link>
+      <nav className="navbar navbar-expand-lg">
+        <div className="container gap-2 gap-lg-4">
+          <Link to="/" className="brand" aria-label="TechHaven home"><Logo size={34} /></Link>
           <div className="d-none d-lg-flex flex-grow-1"><SearchBox /></div>
           <div className="d-flex align-items-center gap-1 ms-auto">
-            <Link to="/wishlist" className="btn btn-link text-white position-relative" aria-label="Wish list">
-              <i className="bi bi-heart fs-5" />
-              {wishIds.length > 0 && <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{wishIds.length}</span>}
-            </Link>
-            <Link to="/cart" className="btn btn-link text-white position-relative" aria-label="Shopping cart">
-              <i className="bi bi-cart3 fs-5" />
-              {count > 0 && <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{count}</span>}
+            <Link to="/wishlist" className="header-action" aria-label="Wish list">
+              <i className="bi bi-heart" /><span className="d-none d-xl-inline">Wish list</span>
+              {wishIds.length > 0 && <span className="count">{wishIds.length}</span>}
             </Link>
             {user ? (
               <div className="dropdown">
-                <button className="btn btn-link text-white dropdown-toggle text-decoration-none" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen}>
-                  <i className="bi bi-person-circle fs-5" /> <span className="d-none d-md-inline">{user.fullName.split(' ').slice(-1)[0]}</span>
+                <button className="header-action dropdown-toggle" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen}>
+                  <i className="bi bi-person" /> <span className="d-none d-md-inline">{user.fullName.split(' ').slice(-1)[0]}</span>
                 </button>
                 <ul className={`dropdown-menu dropdown-menu-end ${menuOpen ? 'show' : ''}`}>
                   <li className="dropdown-header">{user.email}</li>
@@ -123,18 +120,23 @@ export function Header() {
                 </ul>
               </div>
             ) : (
-              <Link to="/login" className="btn btn-outline-light btn-sm">Sign in</Link>
+              <Link to="/login" className="header-action" aria-label="Sign in"><i className="bi bi-person" /><span className="d-none d-md-inline">Sign in</span></Link>
             )}
+            <Link to="/cart" className="header-action" aria-label="Shopping cart">
+              <i className="bi bi-bag" /><span className="d-none d-md-inline">Cart</span>
+              {count > 0 && <span className="count">{count}</span>}
+            </Link>
           </div>
           <div className="w-100 d-lg-none"><SearchBox /></div>
         </div>
       </nav>
       <div className="catbar">
-        <div className="container d-flex gap-1 overflow-auto">
+        <div className="container d-flex overflow-auto">
           <NavLink to="/products" end className="catbar-link">All products</NavLink>
           {cats.map((c) => (
             <NavLink key={c.slug} to={`/category/${c.slug}`} className="catbar-link">{c.name}</NavLink>
           ))}
+          <Link to="/products?onSale=true&sort=discount" className="catbar-link deals ms-auto ps-3"><i className="bi bi-tag me-1" />Deals</Link>
         </div>
       </div>
     </header>
@@ -144,15 +146,15 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="site-footer mt-5">
-      <div className="container py-5">
+      <div className="container pt-5 pb-4">
         <div className="row g-4">
           <div className="col-md-4">
-            <div className="fw-bold fs-5 mb-2 text-white">Tech<span className="text-info">Haven</span></div>
-            <p className="small">Computers and computer components with genuine warranty, fast delivery and expert advice.</p>
+            <Link to="/" className="brand mb-3"><Logo size={34} inverted /></Link>
+            <p className="mb-0" style={{ maxWidth: '34ch' }}>Computers and computer components with genuine warranty, fast delivery and honest advice.</p>
           </div>
           <div className="col-6 col-md-2">
-            <h6 className="text-white">Shop</h6>
-            <ul className="list-unstyled small">
+            <h6>Shop</h6>
+            <ul className="list-unstyled">
               <li><Link to="/category/laptops">Laptops</Link></li>
               <li><Link to="/category/desktop-pcs">Desktop PCs</Link></li>
               <li><Link to="/category/graphics-cards">Graphics cards</Link></li>
@@ -160,8 +162,8 @@ export function Footer() {
             </ul>
           </div>
           <div className="col-6 col-md-3">
-            <h6 className="text-white">Customer care</h6>
-            <ul className="list-unstyled small">
+            <h6>Customer care</h6>
+            <ul className="list-unstyled">
               <li><Link to="/track-order">Track an order</Link></li>
               <li><Link to="/wishlist">Wish list</Link></li>
               <li><Link to="/compare">Compare products</Link></li>
@@ -169,15 +171,18 @@ export function Footer() {
               <li><Link to="/forgot-password">Recover password</Link></li>
             </ul>
           </div>
-          <div className="col-md-3 small">
-            <h6 className="text-white">Contact</h6>
-            <div><i className="bi bi-geo-alt me-2" />19 Nguyen Huu Tho, District 7, HCMC</div>
-            <div><i className="bi bi-telephone me-2" />1900 0000</div>
-            <div><i className="bi bi-clock me-2" />8:00 - 21:00 daily</div>
+          <div className="col-md-3">
+            <h6>Contact</h6>
+            <ul className="list-unstyled">
+              <li>19 Nguyen Huu Tho, District 7, HCMC</li>
+              <li><a href="tel:19000000">1900 0000</a> · 8:00 - 21:00 daily</li>
+            </ul>
           </div>
         </div>
-        <hr className="border-secondary" />
-        <div className="small">© {new Date().getFullYear()} TechHaven. Final project - Web Programming with Node.js (502070).</div>
+        <div className="footer-bottom mt-4 pt-3 d-flex flex-wrap justify-content-between gap-2">
+          <span>© {new Date().getFullYear()} TechHaven</span>
+          <span>Web Programming with Node.js · 502070</span>
+        </div>
       </div>
     </footer>
   );
