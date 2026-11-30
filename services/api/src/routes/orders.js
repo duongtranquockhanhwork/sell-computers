@@ -8,7 +8,7 @@ const v = require('../lib/http');
 const pricing = require('../lib/pricing');
 const catalog = require('../lib/catalog');
 const { requireAuth, createPasswordToken } = require('../auth');
-const { rateLimit, broadcast } = require('../redis');
+const { rateLimit } = require('../redis');
 const { parseAddress, formatAddress, insertAddress } = require('../lib/users');
 
 const router = express.Router();
@@ -326,7 +326,6 @@ router.post('/orders', checkoutLimiter, async (req, res) => {
   const order = await loadOrder('o.id = $1', [result.orderId]);
   mq.sendEmail(result.email, 'order-confirmation', { order, setupLink, accountCreated: result.accountCreated });
   catalog.publishProductChanges(result.productIds);
-  broadcast('admin', 'order:new', { orderNumber: order.orderNumber, total: order.total });
   res.status(201).json({ order, accountCreated: result.accountCreated });
 });
 

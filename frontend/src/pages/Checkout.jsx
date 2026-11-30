@@ -10,12 +10,17 @@ import { SummaryCard } from './Cart';
 const STEPS = ['Shipping', 'Payment', 'Review & confirm'];
 const EMPTY_ADDRESS = { recipient: '', phone: '', addressLine: '', ward: '', district: '', city: '' };
 
-export function AddressFields({ value, onChange, idPrefix = 'a' }) {
+// contact=false shows only the address itself (registration asks for nothing else).
+export function AddressFields({ value, onChange, idPrefix = 'a', contact = true }) {
   const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
   return (
     <div className="row g-2">
-      <div className="col-md-6"><label className="form-label small" htmlFor={`${idPrefix}-r`}>Recipient name *</label><input id={`${idPrefix}-r`} className="form-control" required minLength={2} value={value.recipient} onChange={set('recipient')} /></div>
-      <div className="col-md-6"><label className="form-label small" htmlFor={`${idPrefix}-p`}>Phone *</label><input id={`${idPrefix}-p`} className="form-control" required pattern="[0-9+ .\-]{9,18}" value={value.phone || ''} onChange={set('phone')} /></div>
+      {contact && (
+        <>
+          <div className="col-md-6"><label className="form-label small" htmlFor={`${idPrefix}-r`}>Recipient name *</label><input id={`${idPrefix}-r`} className="form-control" required minLength={2} value={value.recipient} onChange={set('recipient')} /></div>
+          <div className="col-md-6"><label className="form-label small" htmlFor={`${idPrefix}-p`}>Phone *</label><input id={`${idPrefix}-p`} className="form-control" required pattern="[0-9+ .\-]{9,18}" value={value.phone || ''} onChange={set('phone')} /></div>
+        </>
+      )}
       <div className="col-12"><label className="form-label small" htmlFor={`${idPrefix}-l`}>Street address *</label><input id={`${idPrefix}-l`} className="form-control" required minLength={3} value={value.addressLine} onChange={set('addressLine')} placeholder="House number, street" /></div>
       <div className="col-md-4"><label className="form-label small" htmlFor={`${idPrefix}-w`}>Ward</label><input id={`${idPrefix}-w`} className="form-control" value={value.ward || ''} onChange={set('ward')} /></div>
       <div className="col-md-4"><label className="form-label small" htmlFor={`${idPrefix}-d`}>District</label><input id={`${idPrefix}-d`} className="form-control" value={value.district || ''} onChange={set('district')} /></div>

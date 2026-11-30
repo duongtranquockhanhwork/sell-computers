@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
-import { getSocket } from '../../lib/socket';
-import { useToast } from '../../lib/toast';
-import { vnd } from '../../lib/format';
 import { Spinner } from '../../components/common';
 
 const NAV = [
@@ -18,19 +15,11 @@ const NAV = [
 export default function AdminLayout() {
   const { user, loading, logout } = useAuth();
   const location = useLocation();
-  const toast = useToast();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
-  useEffect(() => {
-    if (user?.role !== 'admin') return undefined;
-    const s = getSocket();
-    const onOrder = (o) => toast(`New order ${o.orderNumber} · ${vnd(o.total)}`, 'info');
-    s.on('order:new', onOrder);
-    return () => s.off('order:new', onOrder);
-  }, [user, toast]);
 
   if (loading) return <Spinner />;
   if (!user) return <Navigate to="/login?redirect=/admin" replace />;

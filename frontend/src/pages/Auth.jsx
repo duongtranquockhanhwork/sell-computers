@@ -82,7 +82,7 @@ export function Login() {
 export function Register() {
   const [params] = useSearchParams();
   const [form, setForm] = useState({ email: '', fullName: '' });
-  const [address, setAddress] = useState({ recipient: '', phone: '', addressLine: '', ward: '', district: '', city: '' });
+  const [address, setAddress] = useState({ addressLine: '', ward: '', district: '', city: '' });
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -93,7 +93,8 @@ export function Register() {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post('/auth/register', { ...form, address: { ...address, recipient: address.recipient || form.fullName } });
+      // The account holder is the recipient of the first address.
+      const r = await api.post('/auth/register', { ...form, address: { ...address, recipient: form.fullName } });
       setDone(r.message);
     } catch (err) {
       setError(err);
@@ -117,10 +118,10 @@ export function Register() {
       <ErrorAlert error={error} />
       <form onSubmit={submit} className="vstack gap-3">
         <div><label className="form-label" htmlFor="r-email">Email *</label><input id="r-email" type="email" className="form-control" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-        <div><label className="form-label" htmlFor="r-name">Full name *</label><input id="r-name" className="form-control" required minLength={2} value={form.fullName} onChange={(e) => { setForm({ ...form, fullName: e.target.value }); if (!address.recipient || address.recipient === form.fullName) setAddress({ ...address, recipient: e.target.value }); }} /></div>
+        <div><label className="form-label" htmlFor="r-name">Full name *</label><input id="r-name" className="form-control" required minLength={2} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></div>
         <fieldset>
           <legend className="form-label fs-6 fw-semibold">Shipping address</legend>
-          <AddressFields value={address} onChange={setAddress} idPrefix="reg" />
+          <AddressFields value={address} onChange={setAddress} idPrefix="reg" contact={false} />
         </fieldset>
         <button className="btn btn-primary w-100" disabled={busy}>{busy ? 'Creating account...' : 'Create account'}</button>
       </form>

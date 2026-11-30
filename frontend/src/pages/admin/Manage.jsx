@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { api, qs } from '../../lib/api';
 import { PAYMENT, STATUS, date, dateTime, plural, vnd } from '../../lib/format';
 import { useToast } from '../../lib/toast';
@@ -10,9 +10,8 @@ import { OrderInfo, OrderItems, OrderTimeline, OrderTotals } from '../../compone
 const RANGES = [['', 'All time'], ['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'This week'], ['month', 'This month'], ['custom', 'Date range']];
 
 export function AdminOrders() {
-  const [params] = useSearchParams();
-  const [f, setF] = useState({ range: '', status: params.get('status') || '', q: '', from: '', to: '', page: 1 });
-  const [draft, setDraft] = useState({ q: '', from: '', to: '' });
+  const [f, setF] = useState({ range: '', from: '', to: '', page: 1 });
+  const [draft, setDraft] = useState({ from: '', to: '' });
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
@@ -41,14 +40,6 @@ export function AdminOrders() {
               <button className="btn btn-sm btn-primary">Apply</button>
             </form>
           )}
-          <select className="form-select form-select-sm" style={{ width: 160 }} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value, page: 1 })} aria-label="Status filter">
-            <option value="">All statuses</option>
-            {Object.entries(STATUS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
-          </select>
-          <form className="input-group input-group-sm" style={{ maxWidth: 320 }} onSubmit={(e) => { e.preventDefault(); setF({ ...f, q: draft.q, page: 1 }); }}>
-            <input className="form-control" placeholder="Order number, customer or email" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
-            <button className="btn btn-outline-secondary" aria-label="Search"><i className="bi bi-search" /></button>
-          </form>
           {data && <span className="ms-auto small text-muted">{plural(data.total, 'order')} · {vnd(data.sum)}</span>}
         </div>
       </div></div>
