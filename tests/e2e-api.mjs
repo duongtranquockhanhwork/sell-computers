@@ -173,7 +173,7 @@ const shown = (await guest('GET', `/products/${product.slug}`)).data.product.ima
 check('saving 10 images keeps their order on the product page', saved.status === 200 && shown.length === ten.length && shown[0] === up.data.urls[0]);
 await admin('PUT', `/admin/products/${product.id}`, { ...baseBody, images: editable.images });
 
-// --- Storefront features inspired by real shops
+// --- Storefront extras
 const deals = await guest('GET', '/products?onSale=true&sort=discount&limit=12');
 check('on-sale filter returns discounted products, biggest discount first',
   deals.data.total > 0 && deals.data.items.every((p, i, a) => p.compareAtPrice > p.price && (i === 0 || a[i - 1].discountPercent >= p.discountPercent)));

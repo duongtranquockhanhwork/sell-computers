@@ -1,6 +1,4 @@
-// Lexicon-based sentiment analysis for product comments in English and Vietnamese.
-// English uses the AFINN-165 word list (npm "sentiment"); Vietnamese uses the
-// phrase lexicon below, with simple negation handling ("không tốt" is negative).
+// Lexicon sentiment: AFINN for English, phrase list with negation for Vietnamese.
 const Sentiment = require('sentiment');
 
 const english = new Sentiment();

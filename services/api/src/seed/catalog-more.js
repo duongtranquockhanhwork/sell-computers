@@ -1,5 +1,4 @@
-// Additional demo products (same format as catalog-data.js), so that every
-// category has more than one page of results in the catalogue (12 per page).
+// More products so every category has two pages.
 const M = 1000000;
 
 module.exports = {

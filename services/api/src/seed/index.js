@@ -1,5 +1,4 @@
-// Schema migration and demo data. Runs at API start-up under a PostgreSQL
-// advisory lock so that only one of the replicas performs it.
+// Schema and demo data, run once under an advisory lock.
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
@@ -125,9 +124,7 @@ async function seedCatalog(client) {
       const pid = rows[0].id;
       const t = encodeURIComponent(name);
       const b = encodeURIComponent(brand);
-      // Real product photos shipped in seed/images/<slug>-<n>.jpg are stored in the
-      // media table (served by /api/media/:id from any replica); a product without
-      // photos falls back to the generated SVG illustrations.
+      // Photos from seed/images go into the media table (SVG placeholder if none).
       const photos = productPhotos(slugify(name));
       const urls = [];
       for (const file of photos) {
@@ -214,7 +211,7 @@ async function seedPeopleAndOrders(client, variants) {
   );
   const codeUses = new Map(codes.map((c) => [c.id, 0]));
 
-  // Historical orders with a gentle growth trend and seasonality (Tet, back-to-school, year end).
+  // Order history with growth and seasonal peaks
   const orders = [];
   const totalOrders = 1100;
   for (let i = 0; i < totalOrders; i++) {
@@ -232,8 +229,7 @@ async function seedPeopleAndOrders(client, variants) {
   for (const createdAt of orders) {
     const candidates = users.filter((u) => new Date(u.created_at) <= createdAt);
     if (!candidates.length) continue;
-    // The demo customer gets a realistic share (about 15-20 orders, two pages of history);
-    // everyone else is picked among the other customers registered by then.
+    // Demo customer gets ~1.6% of orders; others are picked at random.
     const others = candidates.filter((c) => c.id !== users[0].id);
     const u = rand() < 0.016 || !others.length ? users[0] : pick(others);
     const lines = [];
@@ -299,8 +295,7 @@ async function seedPeopleAndOrders(client, variants) {
   }
 
   for (const [id, used] of codeUses) await client.query('UPDATE discount_codes SET used_count = $2 WHERE id = $1', [id, used]);
-  // Customers have spent most of their points; the demo customer keeps a balance that is
-  // enough to show points at checkout without making every order free.
+  // Most points were spent; cap the demo customer's balance.
   const DEMO_POINTS_CAP = 2500;
   for (const [id, pts] of pointsByUser) {
     const balance = Math.round(pts * 0.4);

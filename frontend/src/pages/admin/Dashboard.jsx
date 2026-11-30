@@ -36,7 +36,7 @@ function Kpi({ icon, label, value, sub, color = 'primary' }) {
   );
 }
 
-// Actionable insights: what the shop owner should do next.
+// Needs-attention panel
 function NeedsAttention({ i }) {
   if (!i) return null;
   const tiles = [

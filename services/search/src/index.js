@@ -1,6 +1,4 @@
-// Search service: owns the ElasticSearch index.
-//  - Indexer: consumes product events from RabbitMQ and keeps the index in sync.
-//  - Query API: GET /search and GET /suggest, called by the API service.
+// Search service: syncs the ElasticSearch index (RabbitMQ) and serves /search, /suggest.
 const express = require('express');
 const amqp = require('amqplib');
 const { Client } = require('@elastic/elasticsearch');
@@ -23,7 +21,7 @@ const MAPPING = {
       analyzer: {
         folded: { type: 'custom', tokenizer: 'standard', filter: ['lowercase', 'asciifolding'] },
       },
-      // Case-insensitive sort key, so 'Acer' and 'Apple' come before 'ASUS'.
+      // case-insensitive sort key
       normalizer: {
         lower: { type: 'custom', filter: ['lowercase', 'asciifolding'] },
       },
@@ -68,8 +66,7 @@ async function waitForElastic() {
 async function ensureIndex() {
   let exists = await es.indices.exists({ index: INDEX });
   if (exists) {
-    // An index created by an older version (no name.sort field) is rebuilt;
-    // the API then re-sends the whole catalogue because the index is empty.
+    // Rebuild an index without name.sort; the API then re-sends the catalogue.
     const m = await es.indices.getMapping({ index: INDEX });
     if (!m[INDEX]?.mappings?.properties?.name?.fields?.sort) {
       await es.indices.delete({ index: INDEX });
@@ -170,9 +167,7 @@ app.get('/search', async (req, res) => {
   if (Object.keys(price).length) filter.push({ range: { price } });
   if (req.query.minRating) filter.push({ range: { avgRating: { gte: Number(req.query.minRating) } } });
 
-  // Exact matches across all text fields score highest; a typo-tolerant match on
-  // names and brands catches misspellings ("samsng"). Short tokens such as model
-  // numbers ("4070") are never fuzzed, so they do not match neighbouring models.
+  // Exact matches rank first; fuzzy match on names/brands (model numbers are not fuzzed).
   const must = q
     ? [{
       bool: {

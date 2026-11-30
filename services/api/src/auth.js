@@ -1,5 +1,4 @@
-// Stateless authentication: a signed JWT in an httpOnly cookie. Any API replica
-// can verify it, so requests can be load-balanced without sticky sessions.
+// JWT in an httpOnly cookie, so any API replica can verify it.
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const config = require('./config');
@@ -72,7 +71,7 @@ function publicUser(u) {
   };
 }
 
-// One-time tokens are stored hashed; only the e-mailed link carries the raw value.
+// One-time tokens are stored hashed.
 function newOneTimeToken() {
   const raw = crypto.randomBytes(32).toString('hex');
   const hash = crypto.createHash('sha256').update(raw).digest('hex');

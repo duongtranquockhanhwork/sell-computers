@@ -1,6 +1,4 @@
-// Realtime service: browsers keep a WebSocket open here; the API never talks to
-// sockets directly. It publishes events on a Redis channel and every replica of
-// this service relays them to its own connected clients (decoupled, scalable).
+// Socket.IO relay: forwards events from a Redis channel to connected clients.
 const http = require('http');
 const { Server } = require('socket.io');
 const Redis = require('ioredis');
@@ -23,7 +21,7 @@ const server = http.createServer((req, res) => {
 
 const io = new Server(server, {
   path: '/socket.io',
-  // WebSocket-only transport means no sticky sessions are needed behind the load balancer.
+  // WebSocket only, so no sticky sessions are needed
   transports: ['websocket'],
   cors: { origin: false },
 });

@@ -5,7 +5,7 @@ import { useCart } from '../lib/cart';
 import { useShopping } from '../lib/shopping';
 import { plural, vnd } from '../lib/format';
 
-// Drawer that slides in after "Add to cart", like on most online stores.
+// Mini cart drawer
 export function MiniCart() {
   const { miniCartOpen, setMiniCartOpen, quote, count } = useCart();
   const navigate = useNavigate();
@@ -86,7 +86,7 @@ export function CompareBar() {
   );
 }
 
-// AI shopping assistant (assistant microservice).
+// Shopping assistant chat
 function ChatWidget({ onClose }) {
   const [messages, setMessages] = useState([
     { role: 'assistant', text: 'Xin chào! Mình là trợ lý TechHaven. Hãy cho mình biết bạn cần gì, ví dụ: "laptop gaming dưới 30 triệu" hoặc "SSD 1TB giá rẻ".\nHi! Ask me in Vietnamese or English.', products: [] },
@@ -178,7 +178,7 @@ export function FloatingWidgets() {
   );
 }
 
-// Full-screen image viewer for the product gallery.
+// Image lightbox
 export function Lightbox({ images, index, onIndex, onClose, alt }) {
   useEffect(() => {
     const key = (e) => {

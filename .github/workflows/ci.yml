@@ -1,6 +1,4 @@
-# Continuous integration for TechHaven.
-# Every push and pull request: unit tests, frontend build, then the whole stack is
-# built with Docker Compose and exercised end-to-end through the load balancer.
+# CI/CD: unit tests and build, end-to-end test with Docker Compose, then publish images.
 name: CI
 
 on:
@@ -64,8 +62,7 @@ jobs:
         run: docker compose down -v
 
   # ---------- CD: deliver the tested images ----------
-  # Only after unit + end-to-end tests pass on main: every service image is
-  # published to GitHub Container Registry, tagged "latest" and with the commit SHA.
+  # Runs only on main after the tests pass.
   deliver:
     name: Publish images to GHCR
     needs: e2e

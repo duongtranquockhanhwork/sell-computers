@@ -1,5 +1,4 @@
-// Redis is shared by all API replicas: pub/sub towards the realtime service and
-// fixed-window rate limiting. No per-instance state lives in the API process.
+// Shared Redis: realtime pub/sub and rate limiting.
 const Redis = require('ioredis');
 const config = require('./config');
 const { HttpError } = require('./lib/http');

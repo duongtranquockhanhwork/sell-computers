@@ -232,7 +232,7 @@ export function MyOrderDetail() {
     api.get(`/orders/${number}`).then((r) => setOrder(r.order)).catch(setError);
   }, [number]);
 
-  // The realtime service notifies the customer when the shop updates the status.
+  // Live order status updates
   useEffect(() => {
     const s = getSocket();
     const onStatus = (e) => {

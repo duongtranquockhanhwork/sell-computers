@@ -1,5 +1,4 @@
-// Wish list of signed-in customers. Guests keep theirs in the browser and it is
-// merged into the account at sign-in (POST /wishlist/merge).
+// Server-side wish list; the guest list is merged at sign-in.
 const express = require('express');
 const db = require('../db');
 const v = require('../lib/http');

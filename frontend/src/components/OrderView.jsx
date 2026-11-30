@@ -4,7 +4,7 @@ import { StatusBadge } from './common';
 
 export function OrderItems({ order }) {
   return (
-    // On phones the image and unit-price columns are hidden; the unit price is shown under the name.
+    // On phones the unit price moves under the product name.
     <div className="table-responsive">
     <table className="table align-middle mb-0">
       <thead className="small text-muted"><tr><th className="d-none d-sm-table-cell" /><th>Product</th><th className="text-end d-none d-sm-table-cell">Unit price</th><th className="text-center">Qty</th><th className="text-end">Total</th></tr></thead>

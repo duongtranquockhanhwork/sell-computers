@@ -1,14 +1,11 @@
-// Shopping assistant. Products always come from the live catalogue (API), so the
-// assistant never recommends something the shop does not sell. When
-// GEMINI_API_KEY is set, Google Gemini writes the reply from those products.
-// Without a key, or when Gemini fails, a template reply is used, so the
-// feature always works.
+// Product suggestions come from the catalogue API.
+// Gemini writes the reply when GEMINI_API_KEY is set, otherwise a template is used.
 const { GoogleGenAI, ApiError: GeminiApiError } = require('@google/genai');
 const { parse } = require('./intent');
 
 const API_URL = (process.env.API_URL || 'http://localhost:3000').replace(/\/$/, '');
 const gemini = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' // fast enough for chat (about 4 s);
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 const vnd = (n, lang = 'en') => `${Number(n || 0).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}₫`;
 
@@ -141,15 +138,14 @@ async function geminiReply(turns) {
     config: {
       systemInstruction: SYSTEM,
       maxOutputTokens: 1024, // short chat replies (about 120 words)
-      abortSignal: AbortSignal.timeout(25000), // free tier latency varies; fall back to rules after 25 s
+      abortSignal: AbortSignal.timeout(25000), // fall back to rules after 25 s
     },
   });
   // Remove Markdown emphasis in case the model still uses it.
   return response.text?.replace(/\*\*(.+?)\*\*/g, '$1').trim() || null;
 }
 
-// Prices of the products in the assistant's last answer: sent by the chat window,
-// or read from the reply text ("từ 20.990.000₫" / "from 20,990,000₫") as a fallback.
+// Prices from the last answer that showed products (client data or parsed text).
 function lastShownPrices(history) {
   for (const h of [...history].reverse()) {
     if (h.role !== 'assistant') continue;
@@ -162,9 +158,7 @@ function lastShownPrices(history) {
 
 const hasProductSignal = (i) => Boolean(i.category || i.model || i.brand || i.minPrice || i.maxPrice || i.usages.length);
 
-// Follow-up questions ("Có mẫu nào rẻ hơn không?", "any cheaper one?") keep the
-// product type, use, brand and budget of the customer's previous request. A policy
-// question ("phí ship?") or an item the shop does not sell starts afresh.
+// Follow-ups ("rẻ hơn?") reuse the previous request; policy or off-topic ones don't.
 function withContext(intent, history, brandList) {
   if (intent.offTopic || (intent.faq && !hasProductSignal(intent))) return intent;
   if (intent.category || intent.model) return intent;
@@ -179,7 +173,7 @@ function withContext(intent, history, brandList) {
     minPrice: intent.minPrice ?? (intent.usages.includes('budget') ? null : prev.minPrice),
     maxPrice: intent.maxPrice ?? prev.maxPrice,
   };
-  // "Cheaper" means below the cheapest product just shown, not the same list re-sorted.
+  // Cheaper = below the cheapest product just shown
   if (intent.cheaper) {
     const shown = lastShownPrices(history);
     if (shown.length) {

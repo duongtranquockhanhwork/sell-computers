@@ -34,7 +34,7 @@ router.get('/summary', async (req, res) => {
     db.query('SELECT status, COUNT(*)::int AS n FROM orders GROUP BY status'),
     db.query(`SELECT order_number, full_name, total, status, created_at FROM orders ORDER BY created_at DESC LIMIT 6`),
   ]);
-  // Actionable insights: work waiting for the administrator.
+  // Needs-attention data
   const [lowStock, stockCounts, codes] = await Promise.all([
     db.query(`SELECT p.id AS product_id, p.name AS product_name, v.name AS variant_name, v.stock
                 FROM variants v JOIN products p ON p.id = v.product_id

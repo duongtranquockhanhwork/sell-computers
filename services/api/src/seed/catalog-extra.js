@@ -1,5 +1,4 @@
-// Third batch of demo products (same format as catalog-data.js): six more per
-// category. Photos: images/<slug>-<n>.jpg (sources in images/SOURCES-catalog-extra.json).
+// Six more products per category. Photo sources: images/SOURCES-catalog-extra.json
 const M = 1000000;
 
 module.exports = {

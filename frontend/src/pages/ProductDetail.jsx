@@ -129,7 +129,7 @@ function Comments({ product }) {
       });
     };
     s.on('comment:new', onComment);
-    // The assistant service classifies each comment a moment after it is posted.
+    // Sentiment labels arrive shortly after a comment is posted.
     const onSentiment = ({ id, sentiment }) => setData((d) => d && { ...d, items: d.items.map((x) => (x.id === id ? { ...x, sentiment } : x)) });
     s.on('comment:sentiment', onSentiment);
     return () => {
@@ -250,7 +250,7 @@ export default function ProductDetail() {
   if (error) return <div className="container py-5"><ErrorAlert error={error} /><Link to="/products">Back to products</Link></div>;
   if (!data) return <Spinner />;
   const variant = p.variants.find((v) => v.id === variantId);
-  // The first lines of the description (at least five) are shown next to the price.
+  // Overview: first lines of the description (at least five).
   const lines = p.description.split('\n').map((l) => l.trim()).filter(Boolean);
   const cut = lines.findIndex((l) => /^key specifications/i.test(l));
   const summaryLines = (cut > 0 ? lines.slice(0, cut) : lines).slice(0, 6);

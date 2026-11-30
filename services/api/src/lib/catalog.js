@@ -1,4 +1,4 @@
-// Read models for products: cards (lists), details, and search documents.
+// Product cards, details and search documents.
 const db = require('../db');
 const mq = require('../mq');
 
@@ -19,8 +19,7 @@ function discountPercent(price, compareAt) {
   return Math.round(((compareAt - price) / compareAt) * 100);
 }
 
-// Up to three short specification values shown as chips on product cards,
-// chosen in the order shoppers compare them (like the spec chips of real PC stores).
+// Up to three short spec values for product cards.
 const SPEC_PRIORITY = ['Processor', 'GPU', 'Graphics', 'Memory', 'Storage', 'Display', 'Size', 'Resolution',
   'Refresh rate', 'Panel', 'Cores', 'Boost clock', 'Socket', 'Chipset', 'Form factor', 'Type', 'Speed',
   'Read speed', 'Interface', 'Efficiency', 'Modular', 'Warranty'];
@@ -57,7 +56,7 @@ function cardDto(r) {
 
 const SORTS = {
   newest: 'p.created_at DESC, p.id DESC',
-  // lower(): the database uses byte order, which would put 'ASUS' before 'Acer'.
+  // lower(): the DB collation is byte order ('ASUS' < 'Acer')
   name_asc: 'lower(p.name) ASC, p.id ASC',
   name_desc: 'lower(p.name) DESC, p.id DESC',
   price_asc: 'p.min_price ASC, p.id ASC',
@@ -131,7 +130,7 @@ async function refreshProductAggregates(client, productId) {
   );
 }
 
-// Flat document sent to the search service through RabbitMQ.
+// Search document sent over RabbitMQ
 async function searchDocuments(ids = null) {
   const { rows } = await db.query(
     `SELECT p.id, p.name, p.slug, p.brand, p.short_description, p.description, p.tags, p.min_price, p.min_compare_price,

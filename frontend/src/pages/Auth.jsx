@@ -93,7 +93,6 @@ export function Register() {
     setBusy(true);
     setError(null);
     try {
-      // The account holder is the recipient of the first address.
       const r = await api.post('/auth/register', { ...form, address: { ...address, recipient: form.fullName } });
       setDone(r.message);
     } catch (err) {

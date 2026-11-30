@@ -1,4 +1,4 @@
--- TechHaven database schema. Idempotent: safe to run on every start-up.
+-- TechHaven schema (idempotent)
 
 CREATE TABLE IF NOT EXISTS users (
   id              SERIAL PRIMARY KEY,
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS variants (
 );
 CREATE INDEX IF NOT EXISTS variants_product ON variants (product_id);
 
--- Binary storage for uploaded images, so API replicas stay stateless.
+-- Uploaded images (keeps API replicas stateless)
 CREATE TABLE IF NOT EXISTS media (
   id          SERIAL PRIMARY KEY,
   mime        VARCHAR(50) NOT NULL,

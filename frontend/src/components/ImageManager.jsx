@@ -4,9 +4,7 @@ import { useAuth } from '../lib/auth';
 
 const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
-// Illustration images of a product: 1 to 10 images, uploaded from the computer
-// (button or drag & drop) or added from an https URL. The first image is the
-// cover shown in product lists. Changes are kept in the form until it is saved.
+// 1-10 product images (upload or https URL); the first one is the cover.
 export default function ImageManager({ images, onChange }) {
   const { config } = useAuth();
   const limits = config.productImages || { min: 1, max: 10, maxBytes: 3 * 1024 * 1024 };
@@ -131,7 +129,7 @@ export default function ImageManager({ images, onChange }) {
         <input ref={inputRef} type="file" accept={TYPES.join(',')} multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
       </div>
 
-      {/* Not a <form>: this block lives inside the product form. */}
+      {/* not a <form>: nested inside the product form */}
       <div className="input-group input-group-sm mt-2">
         <input className="form-control" type="url" placeholder="or paste an https:// image URL" value={url} onChange={(e) => setUrl(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && addUrl(e)} disabled={full} aria-label="Image URL" />

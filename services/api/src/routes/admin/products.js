@@ -14,8 +14,7 @@ const upload = multer({
 });
 
 // ---------- Images ----------
-// Stores up to 10 illustration images per request in PostgreSQL and returns their URLs.
-// The product itself is only changed when the admin saves the product form.
+// Stores up to 10 images and returns their URLs; the product is saved separately.
 router.post('/uploads', (req, res, next) => {
   upload.array('images', MAX_IMAGES)(req, res, (err) => {
     if (err && err.code === 'LIMIT_UNEXPECTED_FILE') return next(v.badRequest(`Upload at most ${MAX_IMAGES} images at a time`));

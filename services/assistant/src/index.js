@@ -1,7 +1,4 @@
-// Assistant service (AI features):
-//  - POST /chat: shopping assistant that recommends products from the catalogue.
-//  - Sentiment worker: consumes comment.created events from RabbitMQ and answers
-//    with comment.sentiment, which the API stores and pushes to open pages.
+// Assistant service: chat endpoint and comment sentiment worker.
 const express = require('express');
 const amqp = require('amqplib');
 const { analyse } = require('./sentiment');

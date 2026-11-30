@@ -10,7 +10,7 @@ import { SummaryCard } from './Cart';
 const STEPS = ['Shipping', 'Payment', 'Review & confirm'];
 const EMPTY_ADDRESS = { recipient: '', phone: '', addressLine: '', ward: '', district: '', city: '' };
 
-// contact=false shows only the address itself (registration asks for nothing else).
+// contact=false: address fields only (sign-up form)
 export function AddressFields({ value, onChange, idPrefix = 'a', contact = true }) {
   const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
   return (

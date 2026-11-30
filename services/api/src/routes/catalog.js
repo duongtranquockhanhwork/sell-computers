@@ -90,8 +90,7 @@ function parseListQuery(q) {
   };
 }
 
-// Full-text search runs in ElasticSearch (search service). If the service is
-// unreachable the API degrades to a PostgreSQL ILIKE query instead of failing.
+// ElasticSearch via the search service, SQL ILIKE if it is down.
 async function searchViaElastic(f) {
   const params = new URLSearchParams({ q: f.q, sort: f.sort, page: f.page, limit: f.limit });
   if (f.category) params.set('category', f.category);
@@ -217,7 +216,7 @@ async function sentimentSummary(productId) {
   return { ...out, analysed: out.positive + out.neutral + out.negative };
 }
 
-// ---------- SEO: robots.txt and sitemap.xml (served at the site root by the gateway) ----------
+// ---------- SEO ----------
 router.get('/seo/robots.txt', (req, res) => {
   res.type('text/plain').send(`User-agent: *
 Allow: /
