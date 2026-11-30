@@ -62,3 +62,33 @@ jobs:
       - name: Tear down
         if: always()
         run: docker compose down -v
+
+  # ---------- CD: deliver the tested images ----------
+  # Only after unit + end-to-end tests pass on main: every service image is
+  # published to GitHub Container Registry, tagged "latest" and with the commit SHA.
+  deliver:
+    name: Publish images to GHCR
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build all service images
+        run: docker compose build
+      - name: Tag and push
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          SHA=${GITHUB_SHA::7}
+          for svc in gateway frontend api realtime mailer assistant search; do
+            target="ghcr.io/$OWNER/techhaven-$svc"
+            docker tag "techhaven/$svc:1.0" "$target:latest"
+            docker tag "techhaven/$svc:1.0" "$target:$SHA"
+            docker push "$target:latest"
+            docker push "$target:$SHA"
+            echo "- $target:$SHA" >> "$GITHUB_STEP_SUMMARY"
+          done

@@ -1,4 +1,11 @@
 
+TEAM
+----
+  <student ID 1>  <full name 1>   - <main responsibilities>
+  <student ID 2>  <full name 2>   - <main responsibilities>
+  <student ID 3>  <full name 3>   - <main responsibilities>
+
+
 CONTENTS OF THE SUBMISSION
 --------------------------
   source/      all source code + docker-compose.yml (the "src" folder, cleaned)
@@ -27,9 +34,9 @@ CONTENTS OF THE SUBMISSION
   The first start builds 7 images and downloads PostgreSQL, Redis, RabbitMQ,
   ElasticSearch, Mailpit and Nginx (about 3-6 minutes depending on the network).
   On the first start the API creates the schema and loads demo data:
-  9 categories, 118 products (264 variants, 3-4 real product photos each - no
+  9 categories, 172 products (379 variants, 3-4 real product photos each - no
   internet needed, the photos ship in services/api/src/seed/images and are
-  stored in PostgreSQL; about half on sale; 13-14 products per category, so
+  stored in PostgreSQL; about half on sale; 19-20 products per category, so
   every category has two pages), 160 customers, ~1,000 orders since January
   2024, ratings and comments.
 
@@ -58,9 +65,14 @@ CONTENTS OF THE SUBMISSION
   RabbitMQ management UI: http://localhost:15672   (techhaven / techhaven)
 
 
-4. E-MAIL, GOOGLE SIGN-IN AND AI (OPTIONAL .env)
-------------------------------------------------
-  The project runs without any .env file:
+4. E-MAIL, GOOGLE SIGN-IN AND AI (.env)
+---------------------------------------
+  The submitted source folder already contains a ready ".env" next to
+  docker-compose.yml (Google sign-in, Gmail SMTP and Gemini keys), so
+  "docker compose up -d" starts every feature with no extra step. The .env
+  file is only in the submission, never in the Git repository.
+
+  The project also runs without any .env file (fallbacks below):
 
   * E-MAIL: every e-mail (order confirmation, set-password link for new and
     guest accounts, password recovery, order status updates) is delivered to
@@ -75,6 +87,9 @@ CONTENTS OF THE SUBMISSION
         http://localhost:8080/api/auth/google/callback
     and set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env. Without them the
     "Continue with Google" button is shown as "not configured".
+    On the OAuth consent screen set the publishing status to "In production"
+    (scopes openid, email, profile need no Google review); in "Testing" status
+    only the listed test users can sign in.
 
   * AI ASSISTANT (Google Gemini): create a free API key at
         https://aistudio.google.com/apikey
@@ -157,7 +172,10 @@ CONTENTS OF THE SUBMISSION
   End-to-end scenario against the running stack (66 checks, including the
   delivery of the confirmation e-mail to the Mailpit inbox):
       node tests/e2e-api.mjs http://localhost:8080
-  CI: .github/workflows/ci.yml runs all of the above on GitHub Actions.
+  CI/CD: .github/workflows/ci.yml runs all of the above on GitHub Actions
+  (unit tests + build -> full Docker Compose end-to-end) and, on every push to
+  main that passes, publishes the 7 service images to GitHub Container
+  Registry (ghcr.io/<owner>/techhaven-<service>, tags "latest" and commit SHA).
 
 
 8. STOP / RESET
@@ -168,7 +186,8 @@ CONTENTS OF THE SUBMISSION
 
 9. BONUS FEATURES IMPLEMENTED (details in the Bonus folder)
 -----------------------------------------------------------
-  [x] CI/CD pipeline with GitHub Actions
+  [x] CI/CD pipeline with GitHub Actions: test -> end-to-end -> deliver images
+      to GitHub Container Registry
   [x] Microservices architecture: api, realtime, mailer, search, assistant
       (+ frontend, gateway, databases) with asynchronous communication through
       RabbitMQ and Redis pub/sub
