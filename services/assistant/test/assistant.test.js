@@ -66,3 +66,40 @@ test('follow-up questions keep the previous request', () => {
   // A new product type starts a new request.
   assert.equal(withContext(parse('màn hình văn phòng'), history, []).category, 'monitors');
 });
+
+test('"cheaper" searches below the cheapest product just shown', () => {
+  const { withContext } = require('../src/chat');
+  const history = [
+    { role: 'user', text: 'Tư vấn laptop gaming dưới 30 triệu' },
+    { role: 'assistant', text: 'Đây là 2 gợi ý', prices: [23490000, 20990000] },
+  ];
+  const follow = withContext(parse('Có mẫu nào rẻ hơn không?'), history, []);
+  assert.equal(follow.category, 'laptops');
+  assert.equal(follow.cheaperThan, 20990000);
+  assert.equal(follow.maxPrice, 20989999);
+  // Without the prices array the reply text is used.
+  const fromText = withContext(parse('anything cheaper?'), [
+    { role: 'user', text: 'gaming laptop under 30m' },
+    { role: 'assistant', text: '• Acer Nitro V - from 20,990,000₫, 4.8★\n• HP Victus - from 25,490,000₫, 4.5★' },
+  ], []);
+  assert.equal(fromText.cheaperThan, 20990000);
+  // A policy answer in between does not hide the products shown before it.
+  const between = withContext(parse('rẻ hơn nữa?'), [...history, { role: 'user', text: 'phí ship?' }, { role: 'assistant', text: 'Phí giao hàng là 30.000₫', prices: [] }], []);
+  assert.equal(between.category, 'laptops');
+  assert.equal(between.cheaperThan, 20990000);
+});
+
+test('policy questions and items the shop does not sell do not reuse the last request', () => {
+  const { withContext } = require('../src/chat');
+  const history = [{ role: 'user', text: 'Tư vấn laptop gaming dưới 30 triệu' }, { role: 'assistant', text: 'Đây là 2 gợi ý' }];
+  const faq = withContext(parse('Phí giao hàng bao nhiêu?'), history, []);
+  assert.equal(faq.faq, 'shipping');
+  assert.equal(faq.category, null);
+  const phone = withContext(parse('Shop có bán iPhone không?'), history, []);
+  assert.equal(phone.offTopic, 'phones');
+  assert.equal(phone.category, null);
+  assert.equal(parse('tai nghe gaming').offTopic, 'audio');
+  // A computer product in the same sentence wins.
+  assert.equal(parse('laptop và điện thoại').offTopic, null);
+  assert.equal(parse('headphone jack on this laptop').offTopic, null);
+});

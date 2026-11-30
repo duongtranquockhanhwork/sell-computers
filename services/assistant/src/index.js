@@ -31,7 +31,13 @@ app.post('/api/assistant/chat', async (req, res) => {
   if (limited(req)) return res.status(429).json({ error: 'Too many messages, please wait a minute.' });
   const message = typeof req.body.message === 'string' ? req.body.message.trim() : '';
   if (message.length < 2 || message.length > 500) return res.status(400).json({ error: 'Message must be 2-500 characters' });
-  const history = Array.isArray(req.body.history) ? req.body.history.filter((h) => h && typeof h.text === 'string').slice(-6) : [];
+  const history = Array.isArray(req.body.history)
+    ? req.body.history.filter((h) => h && typeof h.text === 'string').slice(-12).map((h) => ({
+      role: h.role === 'assistant' ? 'assistant' : 'user',
+      text: h.text,
+      prices: Array.isArray(h.prices) ? h.prices.slice(0, 10).map(Number).filter((n) => Number.isFinite(n) && n > 0) : [],
+    }))
+    : [];
   try {
     res.json(await chat(message, history));
   } catch (err) {

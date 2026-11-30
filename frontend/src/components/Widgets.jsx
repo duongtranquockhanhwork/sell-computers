@@ -102,7 +102,7 @@ function ChatWidget({ onClose }) {
     const message = (text ?? draft).trim();
     if (message.length < 2 || busy) return;
     setDraft('');
-    const history = messages.slice(1).map((m) => ({ role: m.role, text: m.text }));
+    const history = messages.slice(1).map((m) => ({ role: m.role, text: m.text, prices: (m.products || []).map((p) => Number(p.price)) }));
     setMessages((m) => [...m, { role: 'user', text: message }]);
     setBusy(true);
     try {

@@ -34,6 +34,20 @@ const FAQ = [
   ['tracking', ['theo dõi đơn', 'track', 'đơn hàng', 'order status', 'tình trạng đơn']],
 ];
 
+// Things TechHaven does not sell (it is a computer and component store only).
+const OFF_TOPIC = [
+  ['phones', ['iphone', 'điện thoại', 'smartphone', 'phone', 'galaxy s', 'galaxy z', 'xiaomi', 'oppo', 'vivo', 'realme']],
+  ['tablets', ['ipad', 'tablet', 'máy tính bảng']],
+  ['tvs', ['tivi', 'tv', 'smart tv']],
+  ['watches', ['đồng hồ', 'smartwatch', 'apple watch']],
+  ['cameras', ['máy ảnh', 'camera', 'webcam']],
+  ['audio', ['tai nghe', 'headphone', 'headphones', 'earbuds', 'airpods', 'loa', 'speaker']],
+  ['appliances', ['tủ lạnh', 'máy giặt', 'điều hòa', 'máy lạnh', 'nồi cơm']],
+];
+
+// "Có mẫu nào rẻ hơn không?", "anything cheaper?"
+const CHEAPER = ['rẻ hơn', 're hon', 'cheaper', 'thấp hơn', 'mềm hơn', 'tiết kiệm hơn', 'less expensive', 'lower price', 'lower budget'];
+
 const includesWord = (text, kw) => new RegExp(`(^|[^\\p{L}\\p{N}])${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^\\p{L}\\p{N}]|$)`, 'u').test(text);
 
 function detectLanguage(text) {
@@ -88,8 +102,12 @@ function parse(message, brands = []) {
   const usages = USAGES.filter(([, kws]) => kws.some((kw) => includesWord(rest, kw))).map(([u]) => u);
   // Model numbers and other specific words are kept for a keyword search ("rtx 4070", "990 pro").
   const model = (text.match(/\b(rtx|gtx|rx)\s?\d{4}\w*|\b\d{3,4}\s?(pro|evo|plus|ti|x3d)\b|\bi[3579]\b|\bryzen\s?[3579]\b/i) || [null])[0];
+  // Only off-topic when no computer product is mentioned ("laptop và điện thoại" is still about laptops).
+  const offTopic = category ? null : pick(OFF_TOPIC, text);
   return {
     language: detectLanguage(message),
+    offTopic,
+    cheaper: CHEAPER.some((kw) => text.includes(kw)),
     category,
     usages,
     brand,
