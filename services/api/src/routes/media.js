@@ -17,58 +17,84 @@ router.get('/media/:id', async (req, res) => {
 
 const esc = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Simple line drawings per category. Coordinates assume a 400x300 canvas.
+// Line drawings per category in the storefront style: ink outlines on a light
+// background, a tinted screen/label that varies per product, one accent detail.
+// Coordinates assume a 400x300 canvas. k = ink, t = tint, a = accent.
+const fan = (cx, cy, r, blades, k) => Array.from({ length: blades }, (_, i) => {
+  const ang = (i * 2 * Math.PI) / blades;
+  return `<line x1="${cx}" y1="${cy}" x2="${(cx + r * Math.cos(ang)).toFixed(1)}" y2="${(cy + r * Math.sin(ang)).toFixed(1)}" stroke="${k}" stroke-width="1.6"/>`;
+}).join('');
+
 const ICONS = {
-  laptop: (c) => `<rect x="110" y="70" width="180" height="115" rx="8" fill="#1f2937" stroke="${c}" stroke-width="4"/>
-    <rect x="122" y="82" width="156" height="91" rx="3" fill="${c}" opacity=".35"/>
-    <path d="M85 195 h230 l-18 22 h-194 z" fill="#374151"/><rect x="180" y="198" width="40" height="5" rx="2" fill="#9ca3af"/>`,
-  desktop: (c) => `<rect x="150" y="55" width="100" height="175" rx="10" fill="#111827" stroke="${c}" stroke-width="4"/>
-    <circle cx="200" cy="85" r="9" fill="${c}"/><rect x="168" y="110" width="64" height="6" rx="3" fill="#4b5563"/>
-    <rect x="168" y="124" width="64" height="6" rx="3" fill="#4b5563"/><circle cx="200" cy="180" r="28" fill="none" stroke="${c}" stroke-width="3" opacity=".7"/>`,
-  monitor: (c) => `<rect x="85" y="60" width="230" height="140" rx="8" fill="#111827" stroke="${c}" stroke-width="4"/>
-    <rect x="97" y="72" width="206" height="116" rx="3" fill="${c}" opacity=".35"/><rect x="190" y="200" width="20" height="25" fill="#4b5563"/>
-    <rect x="150" y="225" width="100" height="8" rx="4" fill="#4b5563"/>`,
-  cpu: (c) => `<rect x="130" y="80" width="140" height="140" rx="10" fill="#1f2937" stroke="${c}" stroke-width="4"/>
-    <rect x="160" y="110" width="80" height="80" rx="6" fill="${c}" opacity=".5"/>
-    ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${142 + i * 22}" y="62" width="6" height="16" fill="#9ca3af"/><rect x="${142 + i * 22}" y="222" width="6" height="16" fill="#9ca3af"/>`).join('')}`,
-  gpu: (c) => `<rect x="70" y="100" width="260" height="100" rx="12" fill="#111827" stroke="${c}" stroke-width="4"/>
-    <circle cx="145" cy="150" r="36" fill="none" stroke="${c}" stroke-width="4"/><circle cx="255" cy="150" r="36" fill="none" stroke="${c}" stroke-width="4"/>
-    <circle cx="145" cy="150" r="8" fill="${c}"/><circle cx="255" cy="150" r="8" fill="${c}"/><rect x="90" y="200" width="150" height="12" fill="#d4a017"/>`,
-  ram: (c) => `<rect x="60" y="115" width="280" height="70" rx="6" fill="#065f46" stroke="${c}" stroke-width="4"/>
-    ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${76 + i * 32}" y="128" width="22" height="34" rx="2" fill="#111827"/>`).join('')}
-    <rect x="60" y="185" width="280" height="10" fill="#d4a017"/>`,
-  storage: (c) => `<rect x="105" y="85" width="190" height="130" rx="12" fill="#1f2937" stroke="${c}" stroke-width="4"/>
-    <rect x="125" y="105" width="110" height="20" rx="4" fill="${c}" opacity=".6"/><rect x="125" y="135" width="150" height="8" rx="4" fill="#4b5563"/>
-    <rect x="125" y="150" width="120" height="8" rx="4" fill="#4b5563"/><circle cx="270" cy="190" r="6" fill="#22c55e"/>`,
-  motherboard: (c) => `<rect x="95" y="55" width="210" height="190" rx="8" fill="#0f172a" stroke="${c}" stroke-width="4"/>
-    <rect x="165" y="80" width="60" height="60" rx="4" fill="${c}" opacity=".5"/><rect x="240" y="75" width="10" height="90" fill="#4b5563"/>
-    <rect x="258" y="75" width="10" height="90" fill="#4b5563"/><rect x="115" y="170" width="170" height="10" fill="#4b5563"/><rect x="115" y="195" width="170" height="10" fill="#4b5563"/>`,
-  psu: (c) => `<rect x="100" y="80" width="200" height="140" rx="10" fill="#111827" stroke="${c}" stroke-width="4"/>
-    <circle cx="200" cy="150" r="50" fill="none" stroke="${c}" stroke-width="4"/>
-    ${[0, 1, 2, 3].map((i) => `<line x1="200" y1="150" x2="${200 + 45 * Math.cos(i * 0.785 * 2)}" y2="${150 + 45 * Math.sin(i * 0.785 * 2)}" stroke="${c}" stroke-width="3"/>`).join('')}`,
-  box: (c) => `<rect x="120" y="80" width="160" height="140" rx="10" fill="#1f2937" stroke="${c}" stroke-width="4"/>`,
+  laptop: (k, t, a) => `<rect x="112" y="68" width="176" height="116" rx="6" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <rect x="124" y="80" width="152" height="92" rx="2" fill="${t}"/>
+    <path d="M124 172 l40 -40 l26 18 l34 -40 l52 62 z" fill="#fff" opacity=".7"/>
+    <path d="M82 192 h236 l-16 22 h-204 z" fill="#fff" stroke="${k}" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="178" y="196" width="44" height="5" rx="2" fill="${k}"/><circle cx="200" cy="74" r="2" fill="${a}"/>`,
+  desktop: (k, t, a) => `<rect x="146" y="52" width="108" height="180" rx="6" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <rect x="158" y="64" width="84" height="110" rx="3" fill="${t}"/>
+    <circle cx="200" cy="96" r="18" fill="#fff" stroke="${k}" stroke-width="2"/>${fan(200, 96, 16, 6, k)}
+    <circle cx="200" cy="142" r="18" fill="#fff" stroke="${k}" stroke-width="2"/>${fan(200, 142, 16, 6, k)}
+    <rect x="158" y="186" width="84" height="5" rx="2" fill="${k}"/><rect x="158" y="198" width="60" height="5" rx="2" fill="${k}" opacity=".5"/>
+    <circle cx="234" cy="218" r="4" fill="${a}"/><rect x="156" y="232" width="18" height="6" fill="${k}"/><rect x="226" y="232" width="18" height="6" fill="${k}"/>`,
+  monitor: (k, t, a) => `<rect x="80" y="56" width="240" height="146" rx="6" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <rect x="92" y="68" width="216" height="122" rx="2" fill="${t}"/>
+    <path d="M92 190 l56 -64 l34 24 l46 -52 l80 72 v20 z" fill="#fff" opacity=".7"/>
+    <path d="M188 202 h24 l6 26 h-36 z" fill="#fff" stroke="${k}" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="146" y="228" width="108" height="8" rx="3" fill="${k}"/><circle cx="300" cy="196" r="2.5" fill="${a}"/>`,
+  cpu: (k, t, a) => `${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${143 + i * 22}" y="60" width="6" height="18" fill="${k}"/><rect x="${143 + i * 22}" y="222" width="6" height="18" fill="${k}"/><rect x="112" y="${93 + i * 22}" width="18" height="6" fill="${k}"/><rect x="270" y="${93 + i * 22}" width="18" height="6" fill="${k}"/>`).join('')}
+    <rect x="130" y="78" width="140" height="144" rx="8" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <rect x="152" y="100" width="96" height="100" rx="4" fill="${t}" stroke="${k}" stroke-width="2"/>
+    <path d="M140 88 h12 l-12 12 z" fill="${a}"/>`,
+  gpu: (k, t, a) => `<rect x="62" y="96" width="276" height="104" rx="8" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <rect x="74" y="108" width="252" height="80" rx="4" fill="${t}"/>
+    ${[140, 260].map((cx) => `<circle cx="${cx}" cy="148" r="34" fill="#fff" stroke="${k}" stroke-width="3"/>${fan(cx, 148, 31, 7, k)}<circle cx="${cx}" cy="148" r="9" fill="${k}"/>`).join('')}
+    <rect x="96" y="200" width="150" height="12" fill="${k}"/><rect x="190" y="112" width="20" height="4" fill="${a}"/>`,
+  ram: (k, t, a) => `<rect x="56" y="104" width="288" height="84" rx="4" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <rect x="68" y="114" width="264" height="44" rx="2" fill="${t}"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${78 + i * 32}" y="122" width="22" height="28" rx="2" fill="#fff" stroke="${k}" stroke-width="2"/>`).join('')}
+    <path d="M56 188 h288 v10 h-288 z" fill="${k}"/><rect x="188" y="188" width="10" height="10" fill="#fff"/>
+    <rect x="68" y="166" width="70" height="6" rx="2" fill="${a}"/>`,
+  storage: (k, t, a) => `<rect x="62" y="116" width="276" height="68" rx="6" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <rect x="132" y="126" width="140" height="48" rx="3" fill="${t}" stroke="${k}" stroke-width="2"/>
+    <rect x="80" y="130" width="38" height="40" rx="2" fill="#fff" stroke="${k}" stroke-width="2"/>
+    <rect x="286" y="130" width="28" height="40" rx="2" fill="#fff" stroke="${k}" stroke-width="2"/>
+    <circle cx="326" cy="150" r="5" fill="none" stroke="${k}" stroke-width="2"/><rect x="144" y="136" width="56" height="6" rx="2" fill="${a}"/>`,
+  motherboard: (k, t, a) => `<rect x="92" y="50" width="216" height="200" rx="6" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <rect x="150" y="72" width="70" height="70" rx="4" fill="${t}" stroke="${k}" stroke-width="2"/>
+    <rect x="236" y="70" width="10" height="96" fill="#fff" stroke="${k}" stroke-width="2"/><rect x="254" y="70" width="10" height="96" fill="#fff" stroke="${k}" stroke-width="2"/>
+    <rect x="110" y="178" width="176" height="12" fill="${k}"/><rect x="110" y="206" width="176" height="12" fill="#fff" stroke="${k}" stroke-width="2"/>
+    <rect x="104" y="70" width="30" height="80" rx="2" fill="#fff" stroke="${k}" stroke-width="2"/><circle cx="278" cy="232" r="5" fill="${a}"/>`,
+  psu: (k, t, a) => `<rect x="96" y="78" width="208" height="144" rx="6" fill="#fff" stroke="${k}" stroke-width="3"/>
+    <circle cx="200" cy="150" r="54" fill="${t}" stroke="${k}" stroke-width="3"/>${fan(200, 150, 50, 8, k)}
+    <circle cx="200" cy="150" r="12" fill="#fff" stroke="${k}" stroke-width="3"/><rect x="112" y="92" width="26" height="8" rx="2" fill="${a}"/>`,
+  box: (k, t) => `<rect x="120" y="80" width="160" height="140" rx="6" fill="${t}" stroke="${k}" stroke-width="3"/>`,
 };
+
+const GRID = `<g stroke="#efece5" stroke-width="1">${Array.from({ length: 15 }, (_, i) => `<line x1="${i * 28}" y1="0" x2="${i * 28}" y2="252"/>`).join('')}${Array.from({ length: 10 }, (_, i) => `<line x1="0" y1="${i * 28}" x2="400" y2="${i * 28}"/>`).join('')}</g>`;
 
 // /api/media/gen/:icon/:hue/:view.svg?t=Title&b=Brand
 router.get('/media/gen/:icon/:hue/:view.svg', (req, res) => {
   const icon = ICONS[req.params.icon] ? req.params.icon : 'box';
   const hue = Math.abs(Number(req.params.hue) || 0) % 360;
   const view = Math.abs(Number(req.params.view) || 0) % 4;
-  const title = esc(String(req.query.t || '').slice(0, 42));
-  const brand = esc(String(req.query.b || '').slice(0, 20));
-  const accent = `hsl(${hue} 85% 60%)`;
-  const bg1 = `hsl(${hue} 45% ${[16, 22, 12, 19][view]}%)`;
-  const bg2 = `hsl(${(hue + 40) % 360} 55% ${[32, 38, 26, 30][view]}%)`;
-  const transform = ['', 'rotate(-8 200 150) translate(0 6)', 'scale(1.25) translate(-40 -40)', 'rotate(6 200 150)'][view];
-  const caption = ['', 'Angle view', 'Detail view', 'Side view'][view];
+  const title = esc(String(req.query.t || '').slice(0, 46));
+  const brand = esc(String(req.query.b || '').slice(0, 20).toUpperCase());
+  const ink = '#151515';
+  const accent = '#e4471b';
+  const tint = `hsl(${hue} 45% ${[86, 82, 88, 84][view]}%)`;
+  const transform = ['', 'rotate(-7 200 130) translate(0 4)', 'scale(1.3) translate(-46 -36)', 'rotate(5 200 130) translate(0 -4)'][view];
+  const caption = ['FRONT', 'ANGLE', 'DETAIL', 'SIDE'][view];
+  const mono = 'IBM Plex Mono, Consolas, monospace';
+  const sans = 'Be Vietnam Pro, Segoe UI, Arial, sans-serif';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs>
-  <rect width="400" height="300" fill="url(#g)"/>
-  <circle cx="330" cy="50" r="90" fill="${accent}" opacity=".08"/><circle cx="60" cy="270" r="70" fill="${accent}" opacity=".08"/>
-  <g transform="${transform}">${ICONS[icon](accent)}</g>
-  <text x="16" y="262" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#fff" opacity=".9">${brand}</text>
-  <text x="16" y="284" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#fff" opacity=".85">${title}</text>
-  <text x="384" y="284" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#fff" opacity=".6">${caption}</text>
+  <rect width="400" height="300" fill="#ffffff"/>${GRID}
+  <g transform="translate(0 -12)"><g transform="${transform}">${ICONS[icon](ink, tint, accent)}</g></g>
+  <rect x="0" y="252" width="400" height="48" fill="#ffffff"/><line x1="16" y1="252" x2="384" y2="252" stroke="#e1ddd3"/>
+  <text x="16" y="270" font-family="${mono}" font-size="10" letter-spacing="1" fill="#6e6a61">${brand}</text>
+  <text x="16" y="288" font-family="${sans}" font-size="13" font-weight="600" fill="${ink}">${title}</text>
+  <text x="384" y="270" text-anchor="end" font-family="${mono}" font-size="10" fill="#6e6a61">0${view + 1} / ${caption}</text>
+  <rect x="16" y="16" width="8" height="8" rx="1.5" fill="${accent}"/>
 </svg>`;
   res.set('Content-Type', 'image/svg+xml');
   res.set('Cache-Control', 'public, max-age=86400');
