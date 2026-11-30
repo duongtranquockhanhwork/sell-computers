@@ -57,8 +57,9 @@ function cardDto(r) {
 
 const SORTS = {
   newest: 'p.created_at DESC, p.id DESC',
-  name_asc: 'p.name ASC, p.id ASC',
-  name_desc: 'p.name DESC, p.id DESC',
+  // lower(): the database uses byte order, which would put 'ASUS' before 'Acer'.
+  name_asc: 'lower(p.name) ASC, p.id ASC',
+  name_desc: 'lower(p.name) DESC, p.id DESC',
   price_asc: 'p.min_price ASC, p.id ASC',
   price_desc: 'p.min_price DESC, p.id DESC',
   best_selling: 'p.sold_count DESC, p.id DESC',

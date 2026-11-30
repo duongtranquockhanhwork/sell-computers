@@ -23,11 +23,15 @@ const MAPPING = {
       analyzer: {
         folded: { type: 'custom', tokenizer: 'standard', filter: ['lowercase', 'asciifolding'] },
       },
+      // Case-insensitive sort key, so 'Acer' and 'Apple' come before 'ASUS'.
+      normalizer: {
+        lower: { type: 'custom', filter: ['lowercase', 'asciifolding'] },
+      },
     },
   },
   mappings: {
     properties: {
-      name: { type: 'text', analyzer: 'folded', fields: { keyword: { type: 'keyword' }, suggest: { type: 'search_as_you_type', analyzer: 'folded' } } },
+      name: { type: 'text', analyzer: 'folded', fields: { keyword: { type: 'keyword' }, sort: { type: 'keyword', normalizer: 'lower' }, suggest: { type: 'search_as_you_type', analyzer: 'folded' } } },
       slug: { type: 'keyword' },
       brand: { type: 'keyword', fields: { text: { type: 'text', analyzer: 'folded' } } },
       category: { type: 'keyword' },
@@ -62,7 +66,17 @@ async function waitForElastic() {
 }
 
 async function ensureIndex() {
-  const exists = await es.indices.exists({ index: INDEX });
+  let exists = await es.indices.exists({ index: INDEX });
+  if (exists) {
+    // An index created by an older version (no name.sort field) is rebuilt;
+    // the API then re-sends the whole catalogue because the index is empty.
+    const m = await es.indices.getMapping({ index: INDEX });
+    if (!m[INDEX]?.mappings?.properties?.name?.fields?.sort) {
+      await es.indices.delete({ index: INDEX });
+      console.log('[search] outdated index removed');
+      exists = false;
+    }
+  }
   if (!exists) {
     await es.indices.create({ index: INDEX, ...MAPPING });
     console.log('[search] index created');
@@ -127,8 +141,8 @@ async function startConsumer(initialCount) {
 const SORTS = {
   relevance: ['_score', { soldCount: 'desc' }],
   newest: [{ createdAt: 'desc' }],
-  name_asc: [{ 'name.keyword': 'asc' }],
-  name_desc: [{ 'name.keyword': 'desc' }],
+  name_asc: [{ 'name.sort': 'asc' }, { 'name.keyword': 'asc' }],
+  name_desc: [{ 'name.sort': 'desc' }, { 'name.keyword': 'desc' }],
   price_asc: [{ price: 'asc' }],
   price_desc: [{ price: 'desc' }],
   best_selling: [{ soldCount: 'desc' }],
