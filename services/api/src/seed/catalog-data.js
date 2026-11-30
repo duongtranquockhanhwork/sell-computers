@@ -262,5 +262,7 @@ const blurbs = {
 
 // More products per category (catalog-more.js), so each category has two pages.
 for (const [slug, list] of Object.entries(require('./catalog-more'))) products[slug].push(...list);
+// Third batch (catalog-extra.js): six more per category.
+for (const [slug, list] of Object.entries(require('./catalog-extra'))) products[slug].push(...list);
 
 module.exports = { categories, products, blurbs };

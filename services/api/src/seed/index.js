@@ -232,7 +232,10 @@ async function seedPeopleAndOrders(client, variants) {
   for (const createdAt of orders) {
     const candidates = users.filter((u) => new Date(u.created_at) <= createdAt);
     if (!candidates.length) continue;
-    const u = rand() < 0.08 ? users[0] : pick(candidates);
+    // The demo customer gets a realistic share (about 15-20 orders, two pages of history);
+    // everyone else is picked among the other customers registered by then.
+    const others = candidates.filter((c) => c.id !== users[0].id);
+    const u = rand() < 0.016 || !others.length ? users[0] : pick(others);
     const lines = [];
     const n = rand() < 0.65 ? 1 : rand() < 0.75 ? 2 : 3;
     for (let k = 0; k < n; k++) {
@@ -296,7 +299,13 @@ async function seedPeopleAndOrders(client, variants) {
   }
 
   for (const [id, used] of codeUses) await client.query('UPDATE discount_codes SET used_count = $2 WHERE id = $1', [id, used]);
-  for (const [id, pts] of pointsByUser) await client.query('UPDATE users SET loyalty_points = $2 WHERE id = $1', [id, Math.round(pts * 0.4)]);
+  // Customers have spent most of their points; the demo customer keeps a balance that is
+  // enough to show points at checkout without making every order free.
+  const DEMO_POINTS_CAP = 2500;
+  for (const [id, pts] of pointsByUser) {
+    const balance = Math.round(pts * 0.4);
+    await client.query('UPDATE users SET loyalty_points = $2 WHERE id = $1', [id, id === users[0].id ? Math.min(balance, DEMO_POINTS_CAP) : balance]);
+  }
   for (const [id, n] of soldByProduct) await client.query('UPDATE products SET sold_count = $2 WHERE id = $1', [id, n]);
 
   // Reviews: comments from members and guests, and ratings from members.
