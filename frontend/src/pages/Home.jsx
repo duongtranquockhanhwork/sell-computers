@@ -46,7 +46,7 @@ function DealOfTheDay() {
   );
 }
 
-function Hero({ productCount, brandCount }) {
+function Hero() {
   const scope = useRef(null);
   useHeroEntrance(scope);
   return (
@@ -57,8 +57,7 @@ function Hero({ productCount, brandCount }) {
             <div className="hero-panel">
               <h1 className="hero-title"><HeroWords text="Computers and parts for gaming, study and work" /></h1>
               <p className="hero-lead" data-hero-follow>
-                {productCount > 0 ? `${productCount} laptops, desktop PCs, monitors and components` : 'Laptops, desktop PCs, monitors and components'}
-                {brandCount > 0 ? ` from ${brandCount} brands` : ''}, each listed with its full specifications and the official manufacturer warranty
+                Laptops, desktop PCs, monitors and components, each listed with its full specifications and the official manufacturer warranty
               </p>
               <div className="d-flex gap-2 flex-wrap" data-hero-follow>
                 <Link to="/products" className="btn btn-primary btn-lg">Browse all products</Link>
@@ -131,11 +130,10 @@ export default function Home() {
   }, []);
 
   const sectionCats = ['laptops', 'desktop-pcs', 'monitors', 'graphics-cards', 'storage'].map((s) => cats.find((c) => c.slug === s)).filter(Boolean);
-  const productCount = cats.reduce((n, c) => n + (c.productCount || 0), 0);
 
   return (
     <>
-      <Hero productCount={productCount} brandCount={brands.length} />
+      <Hero />
       <div className="container">
         <section className="home-section mt-4">
           <SectionHead title="Shop by category" link="/products" />
