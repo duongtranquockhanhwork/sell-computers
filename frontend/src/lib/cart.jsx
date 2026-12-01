@@ -2,9 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from './api';
 import { useAuth } from './auth';
 
-// The cart lives in the browser (localStorage) so guests can shop without an
-// account and any API replica can serve them. Prices, stock, discount and
-// points are always re-validated by the server through /cart/quote.
+// Cart is kept in localStorage; the server re-prices it via /cart/quote.
 const KEY = 'techhaven.cart.v1';
 const CODE_KEY = 'techhaven.discount';
 const CartContext = createContext(null);
@@ -21,7 +19,7 @@ function load() {
 export function CartProvider({ children }) {
   const { user } = useAuth();
   const [items, setItems] = useState(load);
-  // The code survives a page reload during checkout (per tab only).
+  // Discount code survives a reload (sessionStorage).
   const [discountCode, setDiscountCode] = useState(() => {
     try { return sessionStorage.getItem(CODE_KEY) || ''; } catch { return ''; }
   });

@@ -36,12 +36,12 @@ function Kpi({ icon, label, value, sub, color = 'primary' }) {
   );
 }
 
-// Actionable insights: what the shop owner should do next.
+// Needs-attention panel
 function NeedsAttention({ i }) {
   if (!i) return null;
   const tiles = [
-    ['hourglass-split', 'warning', `${plural(i.toConfirm, 'order')} to confirm`, '/admin/orders?status=pending'],
-    ['truck', 'primary', `${plural(i.toShip, 'order')} to ship`, '/admin/orders?status=confirmed'],
+    ['hourglass-split', 'warning', `${plural(i.toConfirm, 'order')} to confirm`, '/admin/orders'],
+    ['truck', 'primary', `${plural(i.toShip, 'order')} to ship`, '/admin/orders'],
     ['exclamation-octagon', 'danger', `${i.outOfStock} variants out of stock`, '/admin/products?lowStock=true'],
     ['box-seam', 'secondary', `${i.lowStock} variants low on stock (1-5)`, '/admin/products?lowStock=true'],
   ];

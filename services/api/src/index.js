@@ -16,7 +16,7 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use((req, res, next) => {
-  // Shows which replica answered; useful to demonstrate load balancing.
+  // Replica id, handy for checking load balancing
   res.set('X-Instance', config.instanceId);
   res.set('X-Content-Type-Options', 'nosniff');
   next();
@@ -57,8 +57,7 @@ async function main() {
   const seeded = await migrateAndSeed();
   await mq.connect();
 
-  // The search service asks for a full snapshot when its index is empty.
-  // The queue is shared by all replicas, so exactly one of them answers.
+  // Full snapshot for the search service (one replica answers).
   await mq.consumeEvents('api.catalog-resync', 'catalog.resync.requested', async () => {
     const n = await catalog.publishFullCatalog();
     console.log(`[api] published catalogue snapshot with ${n} products`);
@@ -75,7 +74,7 @@ async function main() {
     );
     if (rows[0]) broadcast(`product:${rows[0].product_id}`, 'comment:sentiment', { id: msg.id, sentiment: label });
   });
-  // When the assistant starts it asks for comments that were never analysed.
+  // Backfill sentiment for comments not analysed yet.
   await mq.consumeEvents('api.sentiment-backfill', 'sentiment.backfill.requested', async () => {
     const { rows } = await db.query('SELECT id, product_id, content FROM comments WHERE sentiment IS NULL ORDER BY id LIMIT 5000');
     for (const r of rows) await mq.publishEvent('comment.created', { id: r.id, productId: r.product_id, content: r.content });

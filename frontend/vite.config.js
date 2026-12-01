@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// In development, proxy API and WebSocket traffic to the gateway started by Docker Compose.
+// Dev server: proxy API and WebSocket traffic to the Docker gateway.
 export default defineConfig({
   plugins: [react()],
   server: {

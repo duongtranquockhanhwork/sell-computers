@@ -3,8 +3,7 @@ import { api } from './api';
 import { useAuth } from './auth';
 import { useToast } from './toast';
 
-// Browser-side lists: products to compare, recently viewed products and the
-// guest wish list. Signed-in customers keep their wish list on the server.
+// Compare list, recently viewed and guest wish list (localStorage).
 const KEYS = { compare: 'techhaven.compare', recent: 'techhaven.recent', wish: 'techhaven.wishlist' };
 export const MAX_COMPARE = 4;
 const MAX_RECENT = 12;

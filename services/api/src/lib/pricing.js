@@ -1,5 +1,4 @@
-// Pure pricing rules shared by the cart preview and checkout.
-// Keeping them side-effect free makes them easy to unit test.
+// Pricing rules shared by the cart quote and checkout (pure, unit tested).
 
 const TAX_RATE = 0.1;                    // 10% VAT on the discounted subtotal
 const SHIPPING_FEE = 30000;              // flat fee in VND

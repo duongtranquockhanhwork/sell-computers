@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 
-// Per-page title, meta description, canonical link and optional JSON-LD data,
-// so search engines and link previews see meaningful information for every page.
+// Page title, meta description, canonical URL and JSON-LD.
 const SITE = 'TechHaven';
 const DEFAULT_DESCRIPTION = 'TechHaven - laptops, desktop PCs, monitors and computer components with genuine warranty, fast delivery and 10% loyalty points.';
 

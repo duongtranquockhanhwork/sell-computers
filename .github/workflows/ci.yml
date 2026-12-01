@@ -1,6 +1,4 @@
-# Continuous integration for TechHaven.
-# Every push and pull request: unit tests, frontend build, then the whole stack is
-# built with Docker Compose and exercised end-to-end through the load balancer.
+# CI/CD: unit tests and build, end-to-end test with Docker Compose, then publish images.
 name: CI
 
 on:
@@ -62,3 +60,32 @@ jobs:
       - name: Tear down
         if: always()
         run: docker compose down -v
+
+  # ---------- CD: deliver the tested images ----------
+  # Runs only on main after the tests pass.
+  deliver:
+    name: Publish images to GHCR
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build all service images
+        run: docker compose build
+      - name: Tag and push
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          SHA=${GITHUB_SHA::7}
+          for svc in gateway frontend api realtime mailer assistant search; do
+            target="ghcr.io/$OWNER/techhaven-$svc"
+            docker tag "techhaven/$svc:1.0" "$target:latest"
+            docker tag "techhaven/$svc:1.0" "$target:$SHA"
+            docker push "$target:latest"
+            docker push "$target:$SHA"
+            echo "- $target:$SHA" >> "$GITHUB_STEP_SUMMARY"
+          done

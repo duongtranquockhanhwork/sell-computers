@@ -1,5 +1,4 @@
-// Comments (anyone) and star ratings (signed-in users). New entries are pushed to
-// every open product page through Redis -> realtime service -> Socket.IO.
+// Comments (anyone) and ratings (signed-in), pushed live via Redis + Socket.IO.
 const express = require('express');
 const db = require('../db');
 const v = require('../lib/http');
@@ -63,7 +62,7 @@ router.post('/products/:id/comments', commentLimiter, async (req, res) => {
   );
   const comment = commentDto(rows[0]);
   broadcast(`product:${id}`, 'comment:new', comment);
-  // The assistant service classifies the comment and answers with comment.sentiment.
+  // Sentiment is computed by the assistant service.
   mq.publishEvent('comment.created', { id: comment.id, productId: id, content });
   res.status(201).json({ comment });
 });

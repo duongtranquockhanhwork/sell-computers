@@ -1,5 +1,4 @@
-// Cart pricing preview and checkout. The browser keeps the cart; the server is the
-// single source of truth for prices, stock, discount validity and loyalty points.
+// Cart quote and checkout. The server re-prices everything.
 const crypto = require('crypto');
 const express = require('express');
 const db = require('../db');
@@ -8,7 +7,7 @@ const v = require('../lib/http');
 const pricing = require('../lib/pricing');
 const catalog = require('../lib/catalog');
 const { requireAuth, createPasswordToken } = require('../auth');
-const { rateLimit, broadcast } = require('../redis');
+const { rateLimit } = require('../redis');
 const { parseAddress, formatAddress, insertAddress } = require('../lib/users');
 
 const router = express.Router();
@@ -132,8 +131,7 @@ function luhn(num) {
   return sum % 10 === 0;
 }
 
-// Simulated payment step. Card data is validated and immediately discarded;
-// only the last four digits are kept in the order note.
+// Simulated payment; only the last 4 card digits are kept.
 function processPayment(method, payment = {}) {
   if (method === 'cod') return { status: 'unpaid', note: 'Cash on delivery' };
   if (method === 'bank_transfer') return { status: 'paid', note: 'Bank transfer (simulated)' };
@@ -313,7 +311,7 @@ router.post('/orders', checkoutLimiter, async (req, res) => {
       );
       if (!upd.rowCount) throw v.conflict('This discount code has just reached its usage limit');
     }
-    // Points spent now are deducted, points earned are available for the very next order.
+    // Deduct spent points, add earned ones.
     await client.query(
       'UPDATE users SET loyalty_points = loyalty_points - $2 + $3, updated_at = NOW() WHERE id = $1',
       [user.id, sum.pointsUsed, sum.pointsEarned],
@@ -326,7 +324,6 @@ router.post('/orders', checkoutLimiter, async (req, res) => {
   const order = await loadOrder('o.id = $1', [result.orderId]);
   mq.sendEmail(result.email, 'order-confirmation', { order, setupLink, accountCreated: result.accountCreated });
   catalog.publishProductChanges(result.productIds);
-  broadcast('admin', 'order:new', { orderNumber: order.orderNumber, total: order.total });
   res.status(201).json({ order, accountCreated: result.accountCreated });
 });
 

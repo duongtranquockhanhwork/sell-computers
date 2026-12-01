@@ -1,6 +1,4 @@
-// Mailer service: the only component that talks to SMTP. The API drops jobs on
-// the durable "email.send" queue and returns immediately; slow or failing SMTP
-// never blocks checkout. Failed jobs are retried up to 3 times with back-off.
+// Mailer: consumes the email.send queue, retries failed jobs up to 3 times.
 const amqp = require('amqplib');
 const nodemailer = require('nodemailer');
 const { render } = require('./templates');
@@ -9,8 +7,7 @@ const AMQP_URL = process.env.AMQP_URL || 'amqp://techhaven:techhaven@localhost:5
 const QUEUE = 'email.send';
 const MAX_ATTEMPTS = 3;
 
-// SMTP_HOST alone is enough for a local catcher such as Mailpit; credentials are
-// added when SMTP_USER is set (e.g. Gmail with an App Password).
+// Credentials only when SMTP_USER is set (Mailpit needs none).
 const smtpConfigured = Boolean(process.env.SMTP_HOST);
 const transport = smtpConfigured
   ? nodemailer.createTransport({

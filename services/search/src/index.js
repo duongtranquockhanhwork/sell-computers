@@ -1,6 +1,4 @@
-// Search service: owns the ElasticSearch index.
-//  - Indexer: consumes product events from RabbitMQ and keeps the index in sync.
-//  - Query API: GET /search and GET /suggest, called by the API service.
+// Search service: syncs the ElasticSearch index (RabbitMQ) and serves /search, /suggest.
 const express = require('express');
 const amqp = require('amqplib');
 const { Client } = require('@elastic/elasticsearch');
@@ -23,11 +21,15 @@ const MAPPING = {
       analyzer: {
         folded: { type: 'custom', tokenizer: 'standard', filter: ['lowercase', 'asciifolding'] },
       },
+      // case-insensitive sort key
+      normalizer: {
+        lower: { type: 'custom', filter: ['lowercase', 'asciifolding'] },
+      },
     },
   },
   mappings: {
     properties: {
-      name: { type: 'text', analyzer: 'folded', fields: { keyword: { type: 'keyword' }, suggest: { type: 'search_as_you_type', analyzer: 'folded' } } },
+      name: { type: 'text', analyzer: 'folded', fields: { keyword: { type: 'keyword' }, sort: { type: 'keyword', normalizer: 'lower' }, suggest: { type: 'search_as_you_type', analyzer: 'folded' } } },
       slug: { type: 'keyword' },
       brand: { type: 'keyword', fields: { text: { type: 'text', analyzer: 'folded' } } },
       category: { type: 'keyword' },
@@ -62,7 +64,16 @@ async function waitForElastic() {
 }
 
 async function ensureIndex() {
-  const exists = await es.indices.exists({ index: INDEX });
+  let exists = await es.indices.exists({ index: INDEX });
+  if (exists) {
+    // Rebuild an index without name.sort; the API then re-sends the catalogue.
+    const m = await es.indices.getMapping({ index: INDEX });
+    if (!m[INDEX]?.mappings?.properties?.name?.fields?.sort) {
+      await es.indices.delete({ index: INDEX });
+      console.log('[search] outdated index removed');
+      exists = false;
+    }
+  }
   if (!exists) {
     await es.indices.create({ index: INDEX, ...MAPPING });
     console.log('[search] index created');
@@ -127,8 +138,8 @@ async function startConsumer(initialCount) {
 const SORTS = {
   relevance: ['_score', { soldCount: 'desc' }],
   newest: [{ createdAt: 'desc' }],
-  name_asc: [{ 'name.keyword': 'asc' }],
-  name_desc: [{ 'name.keyword': 'desc' }],
+  name_asc: [{ 'name.sort': 'asc' }, { 'name.keyword': 'asc' }],
+  name_desc: [{ 'name.sort': 'desc' }, { 'name.keyword': 'desc' }],
   price_asc: [{ price: 'asc' }],
   price_desc: [{ price: 'desc' }],
   best_selling: [{ soldCount: 'desc' }],
@@ -156,9 +167,7 @@ app.get('/search', async (req, res) => {
   if (Object.keys(price).length) filter.push({ range: { price } });
   if (req.query.minRating) filter.push({ range: { avgRating: { gte: Number(req.query.minRating) } } });
 
-  // Exact matches across all text fields score highest; a typo-tolerant match on
-  // names and brands catches misspellings ("samsng"). Short tokens such as model
-  // numbers ("4070") are never fuzzed, so they do not match neighbouring models.
+  // Exact matches rank first; fuzzy match on names/brands (model numbers are not fuzzed).
   const must = q
     ? [{
       bool: {

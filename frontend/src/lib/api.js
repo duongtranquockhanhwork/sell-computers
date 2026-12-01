@@ -1,4 +1,4 @@
-// Thin fetch wrapper: JSON in/out, cookies included, errors as exceptions.
+// fetch wrapper: JSON body, cookies, throws on error
 export class ApiError extends Error {
   constructor(status, message, details) {
     super(message);

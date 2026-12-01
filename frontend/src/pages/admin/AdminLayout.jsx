@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
-import { getSocket } from '../../lib/socket';
-import { useToast } from '../../lib/toast';
-import { vnd } from '../../lib/format';
 import { Spinner } from '../../components/common';
+import Logo from '../../components/Logo';
 
 const NAV = [
   ['/admin', 'speedometer2', 'Dashboard', true],
@@ -18,19 +16,11 @@ const NAV = [
 export default function AdminLayout() {
   const { user, loading, logout } = useAuth();
   const location = useLocation();
-  const toast = useToast();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
-  useEffect(() => {
-    if (user?.role !== 'admin') return undefined;
-    const s = getSocket();
-    const onOrder = (o) => toast(`New order ${o.orderNumber} · ${vnd(o.total)}`, 'info');
-    s.on('order:new', onOrder);
-    return () => s.off('order:new', onOrder);
-  }, [user, toast]);
 
   if (loading) return <Spinner />;
   if (!user) return <Navigate to="/login?redirect=/admin" replace />;
@@ -39,7 +29,7 @@ export default function AdminLayout() {
   return (
     <div className="admin-shell">
       <aside className={`admin-sidebar ${open ? 'open' : ''}`}>
-        <Link to="/admin" className="d-block fw-bold fs-5 text-white text-decoration-none px-3 py-3">Tech<span className="text-info">Haven</span> <span className="badge text-bg-info fs-7">Admin</span></Link>
+        <Link to="/admin" className="brand text-white px-3 py-3"><Logo size={30} inverted /> <span className="badge fs-7 mono" style={{ background: 'var(--accent)' }}>ADMIN</span></Link>
         <nav className="nav flex-column px-2">
           {NAV.map(([to, icon, label, end]) => (
             <NavLink key={to} to={to} end={end} className="nav-link"><i className={`bi bi-${icon} me-2`} />{label}</NavLink>

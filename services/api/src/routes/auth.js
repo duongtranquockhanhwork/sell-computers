@@ -16,8 +16,7 @@ const router = express.Router();
 const authLimiter = rateLimit({ name: 'auth', limit: 10, windowSeconds: 60 });
 const mailLimiter = rateLimit({ name: 'mail', limit: 5, windowSeconds: 600 });
 
-// Registration only asks for e-mail, full name and a shipping address.
-// The account owner then chooses a password through the e-mailed link.
+// Sign-up: email, name and address; the password is set via an e-mailed link.
 router.post('/register', mailLimiter, async (req, res) => {
   const email = v.email(req.body.email);
   const fullName = v.str(req.body.fullName, { field: 'Full name', min: 2, max: 120 });
@@ -93,7 +92,7 @@ router.post('/set-password', authLimiter, async (req, res) => {
       'UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1 RETURNING *',
       [rows[0].user_id, hash],
     );
-    // Any other outstanding links for this user become useless.
+    // Invalidate the user's other open links.
     await client.query('UPDATE password_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL', [rows[0].user_id]);
     return updated.rows[0];
   });
@@ -121,7 +120,7 @@ router.post('/change-password', requireAuth, authLimiter, async (req, res) => {
 // ---------- Google OAuth 2.0 (authorization code flow) ----------
 router.get('/google', (req, res) => {
   if (!config.google.enabled) throw new v.HttpError(503, 'Google sign-in is not configured on this server');
-  // CSRF protection: a short-lived signed state stored in a cookie and echoed by Google.
+  // CSRF: short-lived signed state in a cookie
   const state = jwt.sign({ n: Math.random().toString(36).slice(2), r: String(req.query.redirect || '/') }, config.jwtSecret, { expiresIn: 600 });
   res.cookie('th_oauth_state', state, { httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, maxAge: 600000, path: '/api/auth' });
   const params = new URLSearchParams({

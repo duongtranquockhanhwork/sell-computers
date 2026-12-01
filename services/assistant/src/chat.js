@@ -1,14 +1,11 @@
-// Shopping assistant. Products always come from the live catalogue (API), so the
-// assistant never recommends something the shop does not sell. When
-// GEMINI_API_KEY is set, Google Gemini writes the reply from those products.
-// Without a key, or when Gemini fails, a template reply is used, so the
-// feature always works.
+// Product suggestions come from the catalogue API.
+// Gemini writes the reply when GEMINI_API_KEY is set, otherwise a template is used.
 const { GoogleGenAI, ApiError: GeminiApiError } = require('@google/genai');
 const { parse } = require('./intent');
 
 const API_URL = (process.env.API_URL || 'http://localhost:3000').replace(/\/$/, '');
 const gemini = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' // fast enough for chat (about 4 s);
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 const vnd = (n, lang = 'en') => `${Number(n || 0).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}₫`;
 
@@ -29,7 +26,9 @@ async function searchProducts(intent) {
   const base = { category: intent.category, brand: intent.brand, minPrice: intent.minPrice, maxPrice: intent.maxPrice, q: intent.model, inStock: 'true' };
   const sort = intent.usages.includes('budget') ? 'price_asc' : intent.usages.includes('premium') ? 'price_desc' : intent.model ? 'relevance' : 'rating';
   // Relax the filters step by step until something matches.
-  const attempts = [{ ...base, tag }, base, { ...base, brand: null }, { ...base, brand: null, q: null }];
+  const attempts = intent.cheaperThan && tag && tag !== 'budget'
+    ? [{ ...base, tag }, { ...base, tag, brand: null }]
+    : [{ ...base, tag }, base, { ...base, brand: null }, { ...base, brand: null, q: null }];
   for (const a of attempts) {
     const params = new URLSearchParams({ limit: '4', sort });
     for (const [k, v] of Object.entries(a)) if (v !== null && v !== undefined && v !== '') params.set(k, v);
@@ -69,8 +68,18 @@ const FAQ_ANSWERS = {
   },
 };
 
+const OFF_TOPIC_REPLY = {
+  vi: 'TechHaven chỉ bán máy tính và linh kiện máy tính: laptop, PC, màn hình, CPU, card đồ họa, RAM, ổ cứng, mainboard và bộ nguồn, nên shop không có mặt hàng này. Bạn có cần tư vấn laptop hay linh kiện nào không?',
+  en: 'TechHaven only sells computers and computer components: laptops, desktop PCs, monitors, CPUs, graphics cards, memory, storage, motherboards and power supplies, so we do not carry that item. Can I help you find a laptop or a part instead?',
+};
+
 function templateReply(intent, products, lang) {
   const vi = lang === 'vi';
+  if (!products.length && intent.cheaperThan) {
+    return vi
+      ? `Các mẫu vừa gợi ý đã là lựa chọn rẻ nhất cho yêu cầu này; mình chưa thấy mẫu nào dưới ${vnd(intent.cheaperThan, lang)}. Bạn thử đổi nhu cầu hoặc hãng khác nhé.`
+      : `The suggestions above are already the cheapest matches; I found nothing under ${vnd(intent.cheaperThan)}. Try another use or brand.`;
+  }
   if (!products.length) {
     return vi
       ? 'Mình chưa tìm thấy sản phẩm phù hợp với yêu cầu này. Bạn thử nới ngân sách hoặc cho mình biết thêm nhu cầu sử dụng nhé.'
@@ -78,7 +87,8 @@ function templateReply(intent, products, lang) {
   }
   const parts = [];
   const { minPrice: lo, maxPrice: hi } = intent;
-  if (lo && hi) parts.push(vi ? `trong khoảng ${vnd(lo, lang)} - ${vnd(hi, lang)}` : `between ${vnd(lo)} and ${vnd(hi)}`);
+  if (intent.cheaperThan) parts.push(vi ? `rẻ hơn ${vnd(intent.cheaperThan, lang)}` : `cheaper than ${vnd(intent.cheaperThan)}`);
+  else if (lo && hi) parts.push(vi ? `trong khoảng ${vnd(lo, lang)} - ${vnd(hi, lang)}` : `between ${vnd(lo)} and ${vnd(hi)}`);
   else if (hi) parts.push(vi ? `dưới ${vnd(hi, lang)}` : `under ${vnd(hi)}`);
   else if (lo) parts.push(vi ? `từ ${vnd(lo, lang)}` : `from ${vnd(lo)}`);
   if (intent.usages.length) parts.push(vi ? `cho nhu cầu ${intent.usages.join(', ')}` : `for ${intent.usages.join(', ')}`);
@@ -128,20 +138,33 @@ async function geminiReply(turns) {
     config: {
       systemInstruction: SYSTEM,
       maxOutputTokens: 1024, // short chat replies (about 120 words)
-      abortSignal: AbortSignal.timeout(25000), // free tier latency varies; fall back to rules after 25 s
+      abortSignal: AbortSignal.timeout(25000), // fall back to rules after 25 s
     },
   });
   // Remove Markdown emphasis in case the model still uses it.
   return response.text?.replace(/\*\*(.+?)\*\*/g, '$1').trim() || null;
 }
 
-// Follow-up questions ("Có mẫu nào rẻ hơn không?", "any cheaper one?") keep the
-// product type, use, brand and budget of the customer's previous request.
+// Prices from the last answer that showed products (client data or parsed text).
+function lastShownPrices(history) {
+  for (const h of [...history].reverse()) {
+    if (h.role !== 'assistant') continue;
+    if (Array.isArray(h.prices) && h.prices.length) return h.prices.map(Number).filter((n) => n > 0);
+    const fromText = [...String(h.text || '').matchAll(/(?:từ|from)\s+(\d{1,3}(?:[.,]\d{3})+)\s*₫/gi)].map((m) => Number(m[1].replace(/[.,]/g, '')));
+    if (fromText.length) return fromText;
+  }
+  return [];
+}
+
+const hasProductSignal = (i) => Boolean(i.category || i.model || i.brand || i.minPrice || i.maxPrice || i.usages.length);
+
+// Follow-ups ("rẻ hơn?") reuse the previous request; policy or off-topic ones don't.
 function withContext(intent, history, brandList) {
+  if (intent.offTopic || (intent.faq && !hasProductSignal(intent))) return intent;
   if (intent.category || intent.model) return intent;
   const prev = history.filter((h) => h.role === 'user').map((h) => parse(h.text, brandList)).reverse().find((p) => p.category || p.model);
   if (!prev) return intent;
-  return {
+  const merged = {
     ...intent,
     category: prev.category,
     model: prev.model,
@@ -150,13 +173,26 @@ function withContext(intent, history, brandList) {
     minPrice: intent.minPrice ?? (intent.usages.includes('budget') ? null : prev.minPrice),
     maxPrice: intent.maxPrice ?? prev.maxPrice,
   };
+  // Cheaper = below the cheapest product just shown
+  if (intent.cheaper) {
+    const shown = lastShownPrices(history);
+    if (shown.length) {
+      merged.cheaperThan = Math.min(...shown);
+      merged.maxPrice = merged.cheaperThan - 1;
+      merged.minPrice = null;
+    }
+  }
+  return merged;
 }
 
 async function chat(message, history = []) {
   const brandList = await brands();
   const intent = withContext(parse(message, brandList), history, brandList);
   const lang = intent.language;
-  const wantsProducts = Boolean(intent.category || intent.model || intent.brand || intent.maxPrice || intent.minPrice || intent.usages.length) || !intent.faq;
+  if (intent.offTopic) {
+    return { reply: OFF_TOPIC_REPLY[lang], products: [], intent, engine: 'rules' };
+  }
+  const wantsProducts = hasProductSignal(intent) || !intent.faq;
   const faqText = intent.faq ? FAQ_ANSWERS[intent.faq][lang] : null;
   const products = wantsProducts ? await searchProducts(intent) : [];
 
@@ -180,6 +216,6 @@ async function chat(message, history = []) {
 }
 
 module.exports = {
-  chat, templateReply, buildTurns, withContext, toGeminiContents, FAQ_ANSWERS,
+  chat, templateReply, buildTurns, withContext, lastShownPrices, toGeminiContents, FAQ_ANSWERS, OFF_TOPIC_REPLY,
   provider: gemini ? 'gemini' : null, providerLabel: gemini ? `Gemini (${GEMINI_MODEL})` : null, llmEnabled: Boolean(gemini),
 };

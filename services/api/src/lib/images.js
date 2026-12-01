@@ -1,11 +1,9 @@
-// Rules for product illustration images, shared by the upload endpoint and the
-// product form validation.
+// Product image rules (upload endpoint and product form).
 const MIN_IMAGES = 1;
 const MAX_IMAGES = 10;
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
-// The declared MIME type comes from the browser and cannot be trusted, so the
-// real format is detected from the file signature ("magic bytes").
+// Detect the format from magic bytes; the browser's MIME type can't be trusted.
 function detectImageType(buf) {
   if (!buf || buf.length < 12) return null;
   if (buf[0] === 0x89 && buf.toString('ascii', 1, 4) === 'PNG') return 'image/png';

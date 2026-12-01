@@ -1,5 +1,4 @@
-// Central configuration. Every value comes from the environment so the same
-// image runs unchanged in development, Docker Compose and CI.
+// All settings come from environment variables.
 const env = process.env;
 
 const config = {

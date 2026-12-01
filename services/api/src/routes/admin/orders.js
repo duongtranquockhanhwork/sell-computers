@@ -41,14 +41,6 @@ router.get('/orders', async (req, res) => {
   const where = [];
   const range = rangeClause(req.query.range, req.query.from, req.query.to, params);
   if (range) where.push(range);
-  if (req.query.status && TRANSITIONS[req.query.status]) {
-    params.push(req.query.status);
-    where.push(`o.status = $${params.length}`);
-  }
-  if (req.query.q) {
-    params.push(`%${String(req.query.q).trim()}%`);
-    where.push(`(o.order_number ILIKE $${params.length} OR o.full_name ILIKE $${params.length} OR o.email ILIKE $${params.length})`);
-  }
   const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const [list, count] = await Promise.all([
     db.query(
