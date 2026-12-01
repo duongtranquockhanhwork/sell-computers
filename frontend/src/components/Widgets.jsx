@@ -154,7 +154,181 @@ function ChatWidget({ onClose }) {
   );
 }
 
-// Floating buttons: shopping assistant, hotline and back to top.
+// Assistant mascot: walks along the bottom edge and offers help now and then.
+const MASCOT = 64;
+const SPEED = 70; // px per second
+const BUBBLE_KEY = 'techhaven.helpBubbles';
+const MAX_BUBBLES = 3;
+
+function bubbleCount() {
+  try { return Number(sessionStorage.getItem(BUBBLE_KEY) || 0); } catch { return MAX_BUBBLES; }
+}
+function setBubbleCount(n) {
+  try { sessionStorage.setItem(BUBBLE_KEY, String(n)); } catch { /* ignore */ }
+}
+
+function helpText(pathname) {
+  if (pathname.startsWith('/products/')) return 'Questions about this product? Ask me about specs, variants or delivery.';
+  if (pathname.startsWith('/cart')) return 'Not sure about your cart? I can suggest options in your budget.';
+  return 'Tell me your budget and what you need, and I will find a match.';
+}
+
+function MascotSvg({ look }) {
+  return (
+    <svg viewBox="0 0 64 72" width={MASCOT} height={MASCOT * 1.125} aria-hidden="true" focusable="false">
+      <line x1="32" y1="11" x2="32" y2="4" stroke="var(--ink)" strokeWidth="2.5" />
+      <circle className="mascot-light" cx="32" cy="4" r="3.5" fill="var(--accent)" />
+      <g className="mascot-legs" fill="var(--ink)">
+        <rect className="leg-l" x="20" y="50" width="7" height="12" rx="2.5" />
+        <rect className="leg-r" x="37" y="50" width="7" height="12" rx="2.5" />
+      </g>
+      <g fill="var(--ink)">
+        {[20, 30, 40].map((y) => (
+          <g key={y}>
+            <rect x="4" y={y} width="7" height="4" rx="1" />
+            <rect x="53" y={y} width="7" height="4" rx="1" />
+          </g>
+        ))}
+        <rect x="10" y="10" width="44" height="42" rx="10" />
+      </g>
+      <rect x="16" y="17" width="32" height="22" rx="6" fill="#fff" />
+      <g className="mascot-eyes">
+        <circle cx={26 + look.x} cy={27 + look.y} r="3.6" fill="var(--ink)" />
+        <circle cx={38 + look.x} cy={27 + look.y} r="3.6" fill="var(--ink)" />
+      </g>
+      <path d="M27 34 Q32 37.5 37 34" fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function AssistantMascot({ open, onToggle }) {
+  const { pathname } = useLocation();
+  const reduced = useRef(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const holdStill = open || pathname.startsWith('/checkout');
+  const maxX = () => Math.max(16, window.innerWidth - MASCOT - 84);
+  const [x, setX] = useState(maxX);
+  const [walk, setWalk] = useState({ on: false, seconds: 0, left: false });
+  const [hover, setHover] = useState(false);
+  const [bubble, setBubble] = useState(null);
+  const [look, setLook] = useState({ x: 0, y: 0 });
+  const self = useRef(null);
+  const xRef = useRef(x);
+  xRef.current = x;
+
+  // Wander: walk to a random spot, rest a few seconds, repeat.
+  useEffect(() => {
+    if (reduced.current) return undefined;
+    let timer;
+    const here = self.current ? self.current.getBoundingClientRect().left : xRef.current;
+    if (holdStill) {
+      // Go back to the corner next to the chat panel, then stand still.
+      const home = maxX();
+      const seconds = Math.abs(home - here) / (SPEED * 2);
+      setWalk({ on: seconds > 0.1, seconds, left: home < here });
+      setX(home);
+      timer = setTimeout(() => setWalk((w) => ({ ...w, on: false })), seconds * 1000);
+      return () => clearTimeout(timer);
+    }
+    if (hover || bubble) {
+      // Stop where it is.
+      setWalk((w) => ({ ...w, on: false, seconds: 0 }));
+      setX(here);
+      return undefined;
+    }
+    const step = () => {
+      if (document.hidden) { timer = setTimeout(step, 3000); return; }
+      const target = 16 + Math.random() * (maxX() - 16);
+      const seconds = Math.abs(target - xRef.current) / SPEED;
+      setWalk({ on: true, seconds, left: target < xRef.current });
+      setX(target);
+      timer = setTimeout(() => {
+        setWalk((w) => ({ ...w, on: false }));
+        timer = setTimeout(step, 3000 + Math.random() * 5000);
+      }, seconds * 1000);
+    };
+    timer = setTimeout(step, 1500);
+    return () => clearTimeout(timer);
+  }, [holdStill, hover, bubble]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Offer help a few times per session, never during checkout or an open chat.
+  useEffect(() => {
+    if (holdStill || bubbleCount() >= MAX_BUBBLES) return undefined;
+    const shown = bubbleCount();
+    const show = setTimeout(() => {
+      setBubble(helpText(pathname));
+      setBubbleCount(shown + 1);
+    }, shown === 0 ? 6000 : 45000);
+    return () => clearTimeout(show);
+  }, [pathname, holdStill]);
+
+  useEffect(() => {
+    if (!bubble) return undefined;
+    const hide = setTimeout(() => setBubble(null), 12000);
+    return () => clearTimeout(hide);
+  }, [bubble]);
+
+  useEffect(() => { if (open) setBubble(null); }, [open]);
+
+  useEffect(() => {
+    const keepInside = () => setX((v) => Math.min(v, maxX()));
+    window.addEventListener('resize', keepInside);
+    return () => window.removeEventListener('resize', keepInside);
+  }, []);
+
+  // The eyes follow the pointer.
+  useEffect(() => {
+    let frame = 0;
+    const onMove = (e) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = self.current?.getBoundingClientRect();
+        if (!r) return;
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 3);
+        const len = Math.hypot(dx, dy) || 1;
+        setLook({ x: (dx / len) * 1.8 * (walk.left ? -1 : 1), y: (dy / len) * 1.5 });
+      });
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => { window.removeEventListener('mousemove', onMove); cancelAnimationFrame(frame); };
+  }, [walk.left]);
+
+  const dismiss = () => { setBubble(null); setBubbleCount(MAX_BUBBLES); };
+  const onRight = x > window.innerWidth / 2;
+
+  return (
+    <div
+      ref={self}
+      className={`mascot ${walk.on ? 'walking' : ''} ${bubble ? 'talking' : ''}`}
+      style={{ left: x, transitionDuration: `${walk.seconds}s` }}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
+      {bubble && !open && (
+        <div className={`mascot-bubble ${onRight ? 'to-left' : ''}`} role="status">
+          <button type="button" className="btn-close" onClick={dismiss} aria-label="Hide this message" />
+          <b>Do you need help? I&apos;m always here for you.</b>
+          <span>{bubble}</span>
+          <button type="button" className="btn btn-sm btn-primary mt-2" onClick={() => { setBubble(null); onToggle(); }}>Chat with me</button>
+        </div>
+      )}
+      <button
+        type="button"
+        className="mascot-body"
+        onClick={() => { setBubble(null); onToggle(); }}
+        onFocus={() => setHover(true)}
+        onBlur={() => setHover(false)}
+        aria-label="Open the shopping assistant"
+        aria-expanded={open}
+        title="Ask our shopping assistant"
+      >
+        <span className={`mascot-flip ${walk.left ? 'left' : ''}`}><MascotSvg look={look} /></span>
+      </button>
+    </div>
+  );
+}
+
+// Floating buttons: assistant mascot, hotline and back to top.
 export function FloatingWidgets() {
   const [chat, setChat] = useState(false);
   const [top, setTop] = useState(false);
@@ -168,12 +342,10 @@ export function FloatingWidgets() {
   return (
     <>
       {chat && <ChatWidget onClose={() => setChat(false)} />}
+      <AssistantMascot open={chat} onToggle={() => setChat((c) => !c)} />
       <div className="floating-stack">
         {top && <button className="fab fab-light" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top"><i className="bi bi-arrow-up" /></button>}
         <a className="fab fab-green" href="tel:19000000" aria-label="Call hotline 1900 0000" title="Hotline 1900 0000"><i className="bi bi-telephone" /></a>
-        <button className="fab fab-blue" onClick={() => setChat((c) => !c)} aria-label="Open the shopping assistant" title="Shopping assistant">
-          <i className={`bi ${chat ? 'bi-x-lg' : 'bi-chat-dots'}`} />
-        </button>
       </div>
     </>
   );
