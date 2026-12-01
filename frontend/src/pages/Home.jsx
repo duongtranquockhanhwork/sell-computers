@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { vnd } from '../lib/format';
 import { usePageMeta } from '../lib/seo';
 import { recentlyViewed } from '../lib/shopping';
 import { PagedProducts } from '../components/common';
+import { HeroWords, useHeroEntrance } from '../lib/motion';
 
 const ICONS = { laptop: 'laptop', desktop: 'pc-display', monitor: 'display', cpu: 'cpu', gpu: 'gpu-card', ram: 'memory', storage: 'device-ssd', motherboard: 'motherboard', psu: 'plug' };
 
@@ -21,8 +22,6 @@ const PERKS = [
   ['person-check', 'Guest checkout', 'No account needed'],
 ];
 
-const pad = (n) => String(n).padStart(2, '0');
-
 // Biggest current discount
 function DealOfTheDay() {
   const [p, setP] = useState(null);
@@ -33,10 +32,10 @@ function DealOfTheDay() {
   return (
     <Link to={`/products/${p.slug}`} className="deal-card">
       <div className="d-flex justify-content-between align-items-center">
-        <span className="eyebrow"><span className="dot" />Deal of the day</span>
+        <span className="deal-label">Biggest discount today</span>
         <span className="badge text-bg-danger mono">-{p.discountPercent}%</span>
       </div>
-      <div className="deal-img"><img src={p.image} alt={p.name} /></div>
+      <div className="deal-img"><img src={p.image} alt={p.name} data-hero-photo /></div>
       <div className="deal-name">{p.name}</div>
       <div className="d-flex align-items-baseline gap-2 mt-1">
         <span className="deal-price">{vnd(p.price)}</span>
@@ -47,25 +46,23 @@ function DealOfTheDay() {
   );
 }
 
-function Hero({ productCount, categoryCount }) {
+function Hero({ productCount, brandCount }) {
+  const scope = useRef(null);
+  useHeroEntrance(scope);
   return (
-    <section className="home-hero">
+    <section className="home-hero" ref={scope}>
       <div className="container">
         <div className="row g-3">
           <div className="col-lg-8">
             <div className="hero-panel">
-              <div className="eyebrow">Computers &amp; components store</div>
-              <h1 className="hero-title">The right hardware, <em>without the guesswork.</em></h1>
-              <p className="hero-lead">Laptops, desktop PCs, monitors and every part to build or upgrade one. Clear specifications, honest prices, delivered across Vietnam.</p>
-              <div className="d-flex gap-2 flex-wrap mt-4">
-                <Link to="/products" className="btn btn-primary btn-lg px-4">Shop all products</Link>
-                <Link to="/products?onSale=true&sort=discount" className="btn btn-outline-primary btn-lg px-4">Today&apos;s deals</Link>
-              </div>
-              <div className="hero-facts">
-                <div><b>{productCount || '-'}</b><span>products in stock</span></div>
-                <div><b>{categoryCount || '-'}</b><span>categories</span></div>
-                <div><b>36 mo</b><span>max. warranty</span></div>
-                <div><b>10%</b><span>back in points</span></div>
+              <h1 className="hero-title"><HeroWords text="Computers and parts for gaming, study and work" /></h1>
+              <p className="hero-lead" data-hero-follow>
+                {productCount > 0 ? `${productCount} laptops, desktop PCs, monitors and components` : 'Laptops, desktop PCs, monitors and components'}
+                {brandCount > 0 ? ` from ${brandCount} brands` : ''}, each listed with its full specifications and the official manufacturer warranty
+              </p>
+              <div className="d-flex gap-2 flex-wrap" data-hero-follow>
+                <Link to="/products" className="btn btn-primary btn-lg">Browse all products</Link>
+                <Link to="/products?onSale=true&sort=discount" className="btn btn-outline-primary btn-lg">See current deals</Link>
               </div>
             </div>
           </div>
@@ -81,31 +78,30 @@ function Hero({ productCount, categoryCount }) {
   );
 }
 
-function SectionHead({ index, title, sub, link, extra }) {
+function SectionHead({ title, sub, link, extra }) {
   return (
     <div className="section-head">
-      {index && <span className="section-index">{pad(index)}</span>}
       <h2 className="section-title">{title}</h2>
       {sub && <span className="section-sub d-none d-md-inline">{sub}</span>}
       <div className="d-flex align-items-center gap-3 ms-auto">
         {extra}
-        {link && <Link to={link} className="section-link">View all <i className="bi bi-arrow-right" /></Link>}
+        {link && <Link to={link} className="section-link">View all <i className="bi bi-arrow-right link-arrow" /></Link>}
       </div>
     </div>
   );
 }
 
-function Section({ index, title, sub, link, query, items, perPage = 4, extra }) {
+function Section({ title, sub, link, query, items, perPage = 4, extra }) {
   return (
     <section className="home-section">
-      <SectionHead index={index} title={title} sub={sub} link={link} extra={extra} />
+      <SectionHead title={title} sub={sub} link={link} extra={extra} />
       <PagedProducts query={query} items={items} perPage={perPage} />
     </section>
   );
 }
 
 // Category section with brand tabs
-function CategorySection({ cat, index }) {
+function CategorySection({ cat }) {
   const [brands, setBrands] = useState([]);
   const [brand, setBrand] = useState('');
   useEffect(() => { api.get(`/brands?category=${cat.slug}`).then((r) => setBrands(r.brands.slice(0, 4))).catch(() => {}); }, [cat.slug]);
@@ -116,7 +112,7 @@ function CategorySection({ cat, index }) {
     </div>
   );
   return (
-    <Section index={index} title={cat.name} link={`/category/${cat.slug}`} extra={tabs}
+    <Section title={cat.name} link={`/category/${cat.slug}`} extra={tabs}
       query={{ category: cat.slug, brand: brand || undefined, sort: 'best_selling' }} />
   );
 }
@@ -139,14 +135,13 @@ export default function Home() {
 
   return (
     <>
-      <Hero productCount={productCount} categoryCount={cats.length} />
+      <Hero productCount={productCount} brandCount={brands.length} />
       <div className="container">
         <section className="home-section mt-4">
-          <SectionHead index={1} title="Shop by category" link="/products" />
+          <SectionHead title="Shop by category" link="/products" />
           <div className="cat-grid">
-            {cats.map((c, i) => (
+            {cats.map((c) => (
               <Link key={c.slug} to={`/category/${c.slug}`} className="cat-tile">
-                <span className="num">{pad(i + 1)}</span>
                 <i className={`bi bi-${ICONS[c.icon] || 'box'}`} />
                 <span className="name">{c.name}</span>
                 <span className="count">{c.productCount} products</span>
@@ -161,10 +156,10 @@ export default function Home() {
           </div>
         </section>
 
-        <Section index={2} title="New Products" sub="Just arrived in the store" link="/products?sort=newest" query={{ sort: 'newest' }} />
-        <Section index={3} title="Best Sellers" sub="What other customers buy most" link="/products?sort=best_selling" query={{ sort: 'best_selling' }} />
-        <Section index={4} title="On sale now" sub="Biggest discounts first" link="/products?onSale=true&sort=discount" query={{ onSale: 'true', sort: 'discount' }} />
-        {sectionCats.map((c, i) => <CategorySection key={c.slug} cat={c} index={5 + i} />)}
+        <Section title="New products" sub="Added to the store most recently" link="/products?sort=newest" query={{ sort: 'newest' }} />
+        <Section title="Best sellers" sub="Ranked by units sold" link="/products?sort=best_selling" query={{ sort: 'best_selling' }} />
+        <Section title="On sale now" sub="Biggest discounts first" link="/products?onSale=true&sort=discount" query={{ onSale: 'true', sort: 'discount' }} />
+        {sectionCats.map((c) => <CategorySection key={c.slug} cat={c} />)}
 
         {brands.length > 0 && (
           <section className="home-section">

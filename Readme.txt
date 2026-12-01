@@ -79,7 +79,7 @@ CONTENTS
   Layer              Technology
   -----------------  ----------------------------------------------------------
   Front-end          React 18 single-page application, Vite, Bootstrap 5,
-                     Chart.js, Socket.IO client
+                     Chart.js, Socket.IO client, GSAP 3 (interface motion)
   Application        Node.js 22, Express 5 (REST API)
   Real-time          Socket.IO 4 relay fed by Redis publish/subscribe
   Messaging          RabbitMQ 3.13 (topic exchange and durable work queues)

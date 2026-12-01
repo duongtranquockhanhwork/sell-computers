@@ -29,7 +29,7 @@ export default function AdminLayout() {
   return (
     <div className="admin-shell">
       <aside className={`admin-sidebar ${open ? 'open' : ''}`}>
-        <Link to="/admin" className="brand text-white px-3 py-3"><Logo size={30} inverted /> <span className="badge fs-7 mono" style={{ background: 'var(--accent)' }}>ADMIN</span></Link>
+        <Link to="/admin" className="brand text-white px-3 py-3"><Logo size={30} inverted /> <span className="admin-tag">Admin</span></Link>
         <nav className="nav flex-column px-2">
           {NAV.map(([to, icon, label, end]) => (
             <NavLink key={to} to={to} end={end} className="nav-link"><i className={`bi bi-${icon} me-2`} />{label}</NavLink>

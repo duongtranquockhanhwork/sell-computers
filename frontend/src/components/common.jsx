@@ -115,7 +115,7 @@ export function ProductCard({ p }) {
         <img src={p.image} alt={p.name} loading="lazy" />
         <div className="product-badges">
           {p.discountPercent > 0 && <span className="badge text-bg-danger">-{p.discountPercent}%</span>}
-          {p.isNew && <span className="badge text-bg-info">NEW</span>}
+          {p.isNew && <span className="badge badge-new">New</span>}
           {!p.inStock && <span className="badge text-bg-secondary">Out of stock</span>}
         </div>
       </Link>

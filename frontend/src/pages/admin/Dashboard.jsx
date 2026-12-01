@@ -13,22 +13,29 @@ ChartJS.register(CategoryScale, LinearScale, BarController, BarElement, LineCont
   DoughnutController, ArcElement, Tooltip, Legend, Filler);
 ChartJS.defaults.maintainAspectRatio = false;
 ChartJS.defaults.animation = false; // draw immediately, also on resize
+ChartJS.defaults.font.family = "'Be Vietnam Pro', system-ui, sans-serif";
+ChartJS.defaults.color = '#6e6a61';
+ChartJS.defaults.borderColor = 'rgba(21, 21, 21, .08)';
+ChartJS.defaults.plugins.legend.labels.boxWidth = 10;
+ChartJS.defaults.plugins.legend.labels.boxHeight = 10;
 
 // Charts need a sized parent when maintainAspectRatio is off.
 const Box = ({ h = 300, children }) => <div style={{ position: 'relative', height: h }}>{children}</div>;
 
-const C = { blue: '#0284c7', green: '#16a34a', amber: '#f59e0b', violet: '#7c3aed', rose: '#e11d48', slate: '#64748b', teal: '#0d9488' };
-const PALETTE = [C.blue, C.green, C.amber, C.violet, C.rose, C.teal, C.slate, '#ea580c', '#4f46e5'];
+// One ink for the main series, the store accent for the figure that matters, warm neutrals for the rest.
+const C = { ink: '#2a2a28', accent: '#e4471b', ok: '#1d7a4b', grey: '#a9a49a', light: '#d6d1c6', amber: '#c98a1b' };
+// Bars of one series share one colour; only the largest bar takes the accent.
+const leadMax = (values) => { const top = Math.max(...values); return values.map((v) => (v === top ? C.accent : C.ink)); };
 const moneyAxis = { ticks: { callback: (v) => short(v) } };
 
-function Kpi({ icon, label, value, sub, color = 'primary' }) {
+// A stat card is a number: its label, the figure and what it compares to.
+function Kpi({ label, value, sub }) {
   return (
     <div className="card kpi h-100">
-      <div className="card-body d-flex gap-3 align-items-center">
-        <div className={`kpi-icon bg-${color}-subtle text-${color} d-none d-sm-flex`}><i className={`bi bi-${icon}`} /></div>
+      <div className="card-body">
         <div className="min-w-0">
           <div className="small text-muted">{label}</div>
-          <div className="fs-4 fw-bold text-truncate" title={String(value)}>{value}</div>
+          <div className="kpi-figure text-truncate" title={String(value)}>{value}</div>
           {sub && <div className="small text-muted">{sub}</div>}
         </div>
       </div>
@@ -46,13 +53,13 @@ function NeedsAttention({ i }) {
     ['box-seam', 'secondary', `${i.lowStock} variants low on stock (1-5)`, '/admin/products?lowStock=true'],
   ];
   return (
-    <div className="card mb-3 border-warning-subtle">
+    <div className="card mb-3">
       <div className="card-body">
-        <h6 className="mb-3"><i className="bi bi-lightbulb me-2 text-warning" />Needs attention</h6>
+        <h6 className="mb-3">Needs attention</h6>
         <div className="row g-2 mb-2">
           {tiles.map(([icon, color, text, to]) => (
             <div className="col-6 col-xl-3" key={text}>
-              <Link to={to} className={`insight-tile border-${color}-subtle`}><i className={`bi bi-${icon} text-${color}`} /><span>{text}</span></Link>
+              <Link to={to} className="insight-tile"><i className={`bi bi-${icon}`} /><span>{text}</span>{color === 'danger' && <span className="insight-dot" aria-hidden="true" />}</Link>
             </div>
           ))}
         </div>
@@ -94,10 +101,10 @@ function SimpleDashboard() {
   return (
     <>
       <div className="row g-3 mb-3">
-        <div className="col-6 col-xl-3"><Kpi icon="people" label="Total customers" value={d.users.total.toLocaleString()} sub={`${d.users.newThisMonth} new this month`} /></div>
-        <div className="col-6 col-xl-3"><Kpi icon="person-plus" label="New users (30 days)" value={d.users.new30d} color="info" /></div>
-        <div className="col-6 col-xl-3"><Kpi icon="receipt" label="Orders" value={d.orders.total.toLocaleString()} sub={`${d.orders.last30d} in the last 30 days · ${d.orders.pending} pending`} color="warning" /></div>
-        <div className="col-6 col-xl-3"><Kpi icon="cash-coin" label="Revenue" value={`${short(d.orders.revenue)}₫`} sub={`${short(d.orders.revenue30d)}₫ last 30 days`} color="success" /></div>
+        <div className="col-6 col-xl-3"><Kpi label="Total customers" value={d.users.total.toLocaleString()} sub={`${d.users.newThisMonth} new this month`} /></div>
+        <div className="col-6 col-xl-3"><Kpi label="New users (30 days)" value={d.users.new30d} /></div>
+        <div className="col-6 col-xl-3"><Kpi label="Orders" value={d.orders.total.toLocaleString()} sub={`${d.orders.last30d} in the last 30 days · ${d.orders.pending} pending`} /></div>
+        <div className="col-6 col-xl-3"><Kpi label="Revenue" value={`${short(d.orders.revenue)}₫`} sub={`${short(d.orders.revenue30d)}₫ last 30 days`} /></div>
       </div>
       <NeedsAttention i={d.insights} />
       <div className="row g-3 mb-3">
@@ -108,8 +115,8 @@ function SimpleDashboard() {
               data={{
                 labels: d.monthly.map((m) => m.month),
                 datasets: [
-                  { type: 'bar', label: 'Revenue (₫)', data: d.monthly.map((m) => m.revenue), backgroundColor: C.blue, yAxisID: 'y', borderRadius: 4 },
-                  { type: 'line', label: 'Orders', data: d.monthly.map((m) => m.orders), borderColor: C.amber, backgroundColor: C.amber, yAxisID: 'y1', tension: 0.3 },
+                  { type: 'bar', label: 'Revenue (₫)', data: d.monthly.map((m) => m.revenue), backgroundColor: C.ink, yAxisID: 'y', borderRadius: 3, maxBarThickness: 36 },
+                  { type: 'line', label: 'Orders', data: d.monthly.map((m) => m.orders), borderColor: C.accent, backgroundColor: C.accent, yAxisID: 'y1', tension: 0.3, pointRadius: 2 },
                 ],
               }}
               options={{ responsive: true, interaction: { mode: 'index', intersect: false }, scales: { y: moneyAxis, y1: { position: 'right', grid: { drawOnChartArea: false } } } }}
@@ -120,8 +127,8 @@ function SimpleDashboard() {
           <div className="card h-100"><div className="card-body">
             <h6>Orders by status</h6>
             <Box><Doughnut
-              data={{ labels: statuses.map((s) => STATUS[s].label), datasets: [{ data: statuses.map((s) => d.byStatus[s] || 0), backgroundColor: [C.amber, '#0dcaf0', C.blue, C.green, C.slate] }] }}
-              options={{ plugins: { legend: { position: 'bottom' } } }}
+              data={{ labels: statuses.map((s) => STATUS[s].label), datasets: [{ data: statuses.map((s) => d.byStatus[s] || 0), backgroundColor: [C.accent, C.amber, C.ink, C.ok, C.light], borderWidth: 0 }] }}
+              options={{ cutout: '72%', plugins: { legend: { position: 'bottom' } } }}
             /></Box>
           </div></div>
         </div>
@@ -131,7 +138,7 @@ function SimpleDashboard() {
           <div className="card h-100"><div className="card-body">
             <h6>Best-selling products (units)</h6>
             <Box><Bar
-              data={{ labels: d.bestSellers.map((b) => (b.name.length > 28 ? `${b.name.slice(0, 28)}…` : b.name)), datasets: [{ label: 'Units sold', data: d.bestSellers.map((b) => b.quantity), backgroundColor: C.green, borderRadius: 4 }] }}
+              data={{ labels: d.bestSellers.map((b) => (b.name.length > 28 ? `${b.name.slice(0, 28)}…` : b.name)), datasets: [{ label: 'Units sold', data: d.bestSellers.map((b) => b.quantity), backgroundColor: leadMax(d.bestSellers.map((b) => b.quantity)), borderRadius: 3, maxBarThickness: 18 }] }}
               options={{ indexAxis: 'y', plugins: { legend: { display: false } } }}
             /></Box>
           </div></div>
@@ -205,37 +212,37 @@ function AdvancedDashboard() {
       {d && (
         <>
           <div className="row g-3 mb-3">
-            <div className="col-6 col-xl-3"><Kpi icon="receipt" label="Orders sold" value={d.totals.orders.toLocaleString()} color="warning" /></div>
-            <div className="col-6 col-xl-3"><Kpi icon="cash-coin" label="Total revenue" value={`${short(d.totals.revenue)}₫`} sub={vnd(d.totals.revenue)} color="success" /></div>
-            <div className="col-6 col-xl-3"><Kpi icon="graph-up-arrow" label="Overall profit" value={`${short(d.totals.profit)}₫`} sub={vnd(d.totals.profit)} color="primary" /></div>
-            <div className="col-6 col-xl-3"><Kpi icon="box" label="Products sold" value={d.totals.quantity.toLocaleString()} sub="units" color="info" /></div>
+            <div className="col-6 col-xl-3"><Kpi label="Orders sold" value={d.totals.orders.toLocaleString()} /></div>
+            <div className="col-6 col-xl-3"><Kpi label="Total revenue" value={`${short(d.totals.revenue)}₫`} sub={vnd(d.totals.revenue)} /></div>
+            <div className="col-6 col-xl-3"><Kpi label="Overall profit" value={`${short(d.totals.profit)}₫`} sub={vnd(d.totals.profit)} /></div>
+            <div className="col-6 col-xl-3"><Kpi label="Products sold" value={d.totals.quantity.toLocaleString()} sub="units" /></div>
           </div>
           <div className="row g-3 mb-3">
             <div className="col-xl-8"><div className="card h-100"><div className="card-body">
               <h6>Revenue vs profit</h6>
               <Box><Bar data={{ labels, datasets: [
-                { label: 'Revenue (₫)', data: d.series.map((s) => s.revenue), backgroundColor: C.blue, borderRadius: 4 },
-                { label: 'Profit (₫)', data: d.series.map((s) => s.profit), backgroundColor: C.green, borderRadius: 4 },
+                { label: 'Revenue (₫)', data: d.series.map((s) => s.revenue), backgroundColor: C.ink, borderRadius: 3, maxBarThickness: 32 },
+                { label: 'Profit (₫)', data: d.series.map((s) => s.profit), backgroundColor: C.accent, borderRadius: 3, maxBarThickness: 32 },
               ] }} options={{ interaction: { mode: 'index', intersect: false }, scales: { y: moneyAxis } }} /></Box>
             </div></div></div>
             <div className="col-xl-4"><div className="card h-100"><div className="card-body">
               <h6>Orders per period</h6>
-              <Box><Line data={{ labels, datasets: [{ label: 'Orders', data: d.series.map((s) => s.orders), borderColor: C.amber, backgroundColor: 'rgba(245,158,11,.15)', fill: true, tension: 0.3 }] }} options={{ plugins: { legend: { display: false } } }} /></Box>
+              <Box><Line data={{ labels, datasets: [{ label: 'Orders', data: d.series.map((s) => s.orders), borderColor: C.accent, backgroundColor: 'rgba(228, 71, 27, .08)', fill: true, tension: 0.3, pointRadius: 2 }] }} options={{ plugins: { legend: { display: false } } }} /></Box>
             </div></div></div>
           </div>
           <div className="row g-3 mb-3">
             <div className="col-xl-6"><div className="card h-100"><div className="card-body">
               <h6>Number of products & product types sold</h6>
               <Box><Bar data={{ labels, datasets: [
-                { label: 'Units sold', data: d.series.map((s) => s.quantity), backgroundColor: C.violet, yAxisID: 'y', borderRadius: 4 },
-                { type: 'line', label: 'Product types (categories)', data: d.series.map((s) => s.productTypes), borderColor: C.rose, backgroundColor: C.rose, yAxisID: 'y1' },
-                { type: 'line', label: 'Distinct products', data: d.series.map((s) => s.distinctProducts), borderColor: C.teal, backgroundColor: C.teal, yAxisID: 'y1' },
+                { label: 'Units sold', data: d.series.map((s) => s.quantity), backgroundColor: C.ink, yAxisID: 'y', borderRadius: 3, maxBarThickness: 32 },
+                { type: 'line', label: 'Product types (categories)', data: d.series.map((s) => s.productTypes), borderColor: C.accent, backgroundColor: C.accent, yAxisID: 'y1', pointRadius: 2 },
+                { type: 'line', label: 'Distinct products', data: d.series.map((s) => s.distinctProducts), borderColor: C.grey, backgroundColor: C.grey, yAxisID: 'y1', pointRadius: 2, borderDash: [4, 3] },
               ] }} options={{ interaction: { mode: 'index', intersect: false }, scales: { y1: { position: 'right', grid: { drawOnChartArea: false } } } }} /></Box>
             </div></div></div>
             <div className="col-xl-6"><div className="card h-100"><div className="card-body">
               <h6>Revenue by product type</h6>
               <Box><Bar data={{ labels: d.categories.map((c) => c.name), datasets: [
-                { label: 'Revenue (₫)', data: d.categories.map((c) => c.revenue), backgroundColor: PALETTE, borderRadius: 4 },
+                { label: 'Revenue (₫)', data: d.categories.map((c) => c.revenue), backgroundColor: leadMax(d.categories.map((c) => c.revenue)), borderRadius: 3, maxBarThickness: 22 },
               ] }} options={{ indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: moneyAxis } }} /></Box>
             </div></div></div>
           </div>

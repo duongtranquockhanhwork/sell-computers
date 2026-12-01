@@ -62,7 +62,7 @@ export function Login() {
   };
 
   return (
-    <AuthCard title="Welcome back" subtitle="Sign in to track orders, save addresses and use your loyalty points.">
+    <AuthCard title="Sign in to TechHaven" subtitle="Sign in to track orders, save addresses and use your loyalty points.">
       <ErrorAlert error={error} />
       <form onSubmit={submit} className="vstack gap-3">
         <div><label className="form-label" htmlFor="email">Email</label><input id="email" type="email" className="form-control" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>

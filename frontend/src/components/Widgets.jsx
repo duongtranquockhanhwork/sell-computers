@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useCart } from '../lib/cart';
 import { useShopping } from '../lib/shopping';
 import { plural, vnd } from '../lib/format';
+import { AnimatedVnd } from '../lib/motion';
 
 // Mini cart drawer
 export function MiniCart() {
@@ -41,10 +42,10 @@ export function MiniCart() {
         </div>
         {quote && (
           <div className="p-3 border-top">
-            <div className="d-flex justify-content-between mb-1"><span>{plural(count, 'item')} · Subtotal</span><b>{vnd(quote.summary.subtotal)}</b></div>
+            <div className="d-flex justify-content-between mb-1"><span>{plural(count, 'item')} · Subtotal</span><b><AnimatedVnd value={quote.summary.subtotal} /></b></div>
             {quote.summary.shippingFee > 0 ? (
               <div className="small text-muted mb-3">Add {vnd(quote.freeShippingThreshold - quote.summary.subtotal)} more for free shipping</div>
-            ) : <div className="small text-success mb-3"><i className="bi bi-truck me-1" />Free shipping unlocked</div>}
+            ) : <div className="small text-success mb-3"><i className="bi bi-truck me-1" />This order ships free</div>}
             <div className="d-grid gap-2">
               <button className="btn btn-primary" onClick={() => go('/checkout')}>Checkout</button>
               <button className="btn btn-outline-secondary" onClick={() => go('/cart')}>View cart</button>
@@ -89,7 +90,7 @@ export function CompareBar() {
 // Shopping assistant chat
 function ChatWidget({ onClose }) {
   const [messages, setMessages] = useState([
-    { role: 'assistant', text: 'Xin chào! Mình là trợ lý TechHaven. Hãy cho mình biết bạn cần gì, ví dụ: "laptop gaming dưới 30 triệu" hoặc "SSD 1TB giá rẻ".\nHi! Ask me in Vietnamese or English.', products: [] },
+    { role: 'assistant', text: 'Mình là trợ lý mua hàng của TechHaven. Cho mình biết bạn cần gì, ví dụ "laptop gaming dưới 30 triệu" hoặc "SSD 1TB giá rẻ".\nYou can also ask in English.', products: [] },
   ]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -118,7 +119,7 @@ function ChatWidget({ onClose }) {
   return (
     <div className="chat-panel shadow-lg" role="dialog" aria-label="Shopping assistant">
       <div className="chat-head">
-        <div><i className="bi bi-robot me-2" /><b>TechHaven Assistant</b><div className="small opacity-75">AI product advisor</div></div>
+        <div><b>Shopping assistant</b><div className="small opacity-75">Suggests products from the TechHaven catalogue</div></div>
         <button className="btn-close btn-close-white" onClick={onClose} aria-label="Close chat" />
       </div>
       <div className="chat-body">
@@ -146,14 +147,14 @@ function ChatWidget({ onClose }) {
         ))}
       </div>
       <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <input className="form-control" placeholder="Type your question..." value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} aria-label="Message" />
+        <input className="form-control" placeholder="Ask about a product" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} aria-label="Message" />
         <button className="btn btn-primary" disabled={busy || draft.trim().length < 2} aria-label="Send"><i className="bi bi-send" /></button>
       </form>
     </div>
   );
 }
 
-// Floating buttons: AI chat, hotline and back to top.
+// Floating buttons: shopping assistant, hotline and back to top.
 export function FloatingWidgets() {
   const [chat, setChat] = useState(false);
   const [top, setTop] = useState(false);
@@ -170,7 +171,7 @@ export function FloatingWidgets() {
       <div className="floating-stack">
         {top && <button className="fab fab-light" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top"><i className="bi bi-arrow-up" /></button>}
         <a className="fab fab-green" href="tel:19000000" aria-label="Call hotline 1900 0000" title="Hotline 1900 0000"><i className="bi bi-telephone" /></a>
-        <button className="fab fab-blue" onClick={() => setChat((c) => !c)} aria-label="Open the shopping assistant" title="Ask our AI assistant">
+        <button className="fab fab-blue" onClick={() => setChat((c) => !c)} aria-label="Open the shopping assistant" title="Shopping assistant">
           <i className={`bi ${chat ? 'bi-x-lg' : 'bi-chat-dots'}`} />
         </button>
       </div>

@@ -7,6 +7,7 @@ import { useShopping } from '../lib/shopping';
 import { CompareBar, FloatingWidgets, MiniCart } from './Widgets';
 import { vnd } from '../lib/format';
 import Logo from './Logo';
+import { CountBadge, usePageEnter } from '../lib/motion';
 
 function SearchBox() {
   const navigate = useNavigate();
@@ -47,7 +48,7 @@ function SearchBox() {
         <input
           className="form-control"
           type="search"
-          placeholder="Search laptops, GPUs, SSDs..."
+          placeholder="Search products"
           value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
@@ -87,11 +88,9 @@ export function Header() {
     <header className="site-header sticky-top">
       <div className="topbar d-none d-lg-block">
         <div className="container d-flex justify-content-between align-items-center">
-          <span>
-            Free delivery from 5,000,000₫<span className="sep">/</span>10% back in loyalty points<span className="sep">/</span>Genuine warranty
-          </span>
-          <span>
-            <Link to="/track-order">Track an order</Link><span className="sep">/</span><a href="tel:19000000">Hotline 1900 0000</a>
+          <span>Free delivery across Vietnam on orders from 5,000,000₫</span>
+          <span className="d-flex gap-4">
+            <Link to="/track-order">Track an order</Link><a href="tel:19000000">Hotline 1900 0000</a>
           </span>
         </div>
       </div>
@@ -102,7 +101,7 @@ export function Header() {
           <div className="d-flex align-items-center gap-1 ms-auto">
             <Link to="/wishlist" className="header-action" aria-label="Wish list">
               <i className="bi bi-heart" /><span className="d-none d-xl-inline">Wish list</span>
-              {wishIds.length > 0 && <span className="count">{wishIds.length}</span>}
+              <CountBadge count={wishIds.length} />
             </Link>
             {user ? (
               <div className="dropdown">
@@ -124,7 +123,7 @@ export function Header() {
             )}
             <Link to="/cart" className="header-action" aria-label="Shopping cart">
               <i className="bi bi-bag" /><span className="d-none d-md-inline">Cart</span>
-              {count > 0 && <span className="count">{count}</span>}
+              <CountBadge count={count} />
             </Link>
           </div>
           <div className="w-100 d-lg-none"><SearchBox /></div>
@@ -150,7 +149,7 @@ export function Footer() {
         <div className="row g-4">
           <div className="col-md-4">
             <Link to="/" className="brand mb-3"><Logo size={34} inverted /></Link>
-            <p className="mb-0" style={{ maxWidth: '34ch' }}>Computers and computer components with genuine warranty, fast delivery and honest advice.</p>
+            <p className="mb-0" style={{ maxWidth: '34ch' }}>Laptops, desktop PCs, monitors and parts, sold with the official manufacturer warranty and delivered across Vietnam</p>
           </div>
           <div className="col-6 col-md-2">
             <h6>Shop</h6>
@@ -174,7 +173,7 @@ export function Footer() {
           <div className="col-md-3">
             <h6>Contact</h6>
             <ul className="list-unstyled">
-              <li>19 Nguyen Huu Tho, District 7, HCMC</li>
+              <li>Nguyen Huu Tho Street, District 7, Ho Chi Minh City</li>
               <li><a href="tel:19000000">1900 0000</a> · 8:00 - 21:00 daily</li>
             </ul>
           </div>
@@ -190,13 +189,15 @@ export function Footer() {
 
 export default function Layout() {
   const { pathname } = useLocation();
+  const page = useRef(null);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  usePageEnter(page, pathname);
   return (
     <div className="d-flex flex-column min-vh-100">
       <Header />
-      <main className="flex-grow-1">
+      <main className="flex-grow-1" ref={page}>
         <Outlet />
       </main>
       <Footer />

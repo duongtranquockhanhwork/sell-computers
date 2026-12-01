@@ -11,14 +11,10 @@ import { Lightbox } from '../components/Widgets';
 import { usePageMeta } from '../lib/seo';
 import { recentlyViewed, recordRecentlyViewed, useShopping } from '../lib/shopping';
 
-const SENTIMENT = {
-  positive: ['success', 'emoji-smile', 'Positive'],
-  neutral: ['secondary', 'emoji-neutral', 'Neutral'],
-  negative: ['danger', 'emoji-frown', 'Negative'],
-};
+const SENTIMENT = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative' };
 function SentimentBadge({ value }) {
-  const [color, icon, label] = SENTIMENT[value];
-  return <span className={`badge rounded-pill text-bg-${color}`} title="Detected by our AI sentiment analysis"><i className={`bi bi-${icon} me-1`} />{label}</span>;
+  const label = SENTIMENT[value];
+  return <span className={`sentiment sentiment-${value}`} title="Detected automatically from the comment text">{label}</span>;
 }
 
 function SentimentSummary({ s }) {
@@ -26,7 +22,7 @@ function SentimentSummary({ s }) {
   const pct = (n) => Math.round((n / s.analysed) * 100);
   return (
     <div className="mt-3 pt-3 border-top">
-      <div className="small fw-semibold mb-1"><i className="bi bi-robot me-1" />What buyers say (AI sentiment, {plural(s.analysed, 'comment')})</div>
+      <div className="small fw-semibold mb-1">What buyers say <span className="text-muted fw-normal">· {plural(s.analysed, 'comment')} analysed</span></div>
       <div className="progress" style={{ height: 10 }} role="img" aria-label={`${pct(s.positive)}% positive, ${pct(s.neutral)}% neutral, ${pct(s.negative)}% negative`}>
         <div className="progress-bar bg-success" style={{ width: `${pct(s.positive)}%` }} />
         <div className="progress-bar bg-secondary" style={{ width: `${pct(s.neutral)}%` }} />
@@ -301,7 +297,7 @@ export default function ProductDetail() {
           )}
         </div>
         <div className="col-lg-6">
-          <div className="text-uppercase small fw-semibold text-primary">{p.brand}</div>
+          <Link to={`/products?brand=${encodeURIComponent(p.brand)}`} className="small text-muted text-decoration-none">{p.brand}</Link>
           <h1 className="h3">{p.name}</h1>
           <div className="d-flex align-items-center gap-2 small mb-3 flex-wrap">
             <Stars value={rating.average} /> <span>{rating.average.toFixed(1)}</span>
@@ -393,7 +389,7 @@ export default function ProductDetail() {
       </div>
 
       <section className="mt-5" id="reviews">
-        <h2 className="section-title mb-3">Ratings & comments <span className="badge text-bg-success fs-6 align-middle"><i className="bi bi-broadcast me-1" />Live</span></h2>
+        <h2 className="section-title mb-3">Ratings & comments <span className="live-tag" title="New comments and ratings appear without reloading"><span className="live-dot" />Live</span></h2>
         <div className="row g-4">
           <div className="col-lg-4"><RatingPanel product={p} rating={rating} setRating={setRating} /></div>
           <div className="col-lg-8"><Comments product={p} /></div>

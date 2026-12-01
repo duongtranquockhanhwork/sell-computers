@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../lib/cart';
 import { plural, vnd } from '../lib/format';
+import { AnimatedVnd } from '../lib/motion';
 import { EmptyState, Spinner } from '../components/common';
 
 export function DiscountInput() {
@@ -42,18 +43,18 @@ export function SummaryCard({ children, showDiscount = true }) {
         {showDiscount && <DiscountInput />}
         {s && (
           <dl className="summary-list mb-3">
-            <div><dt>Subtotal</dt><dd>{vnd(s.subtotal)}</dd></div>
+            <div><dt>Subtotal</dt><dd><AnimatedVnd value={s.subtotal} /></dd></div>
             {s.discountAmount > 0 && <div className="text-success"><dt>Discount ({quote.discount.code})</dt><dd>-{vnd(s.discountAmount)}</dd></div>}
-            <div><dt>VAT ({Math.round(quote.taxRate * 100)}%)</dt><dd>{vnd(s.tax)}</dd></div>
+            <div><dt>VAT ({Math.round(quote.taxRate * 100)}%)</dt><dd><AnimatedVnd value={s.tax} /></dd></div>
             <div><dt>Shipping</dt><dd>{s.shippingFee ? vnd(s.shippingFee) : <span className="text-success">Free</span>}</dd></div>
             {s.pointsDiscount > 0 && <div className="text-success"><dt>Loyalty points ({s.pointsUsed})</dt><dd>-{vnd(s.pointsDiscount)}</dd></div>}
-            <div className="total"><dt>Total</dt><dd>{vnd(s.total)}</dd></div>
+            <div className="total"><dt>Total</dt><dd><AnimatedVnd value={s.total} /></dd></div>
           </dl>
         )}
         {s && s.shippingFee > 0 && (
-          <div className="small text-muted mb-3"><i className="bi bi-truck me-1" />Add {vnd(quote.freeShippingThreshold - s.subtotal)} more for free shipping.</div>
+          <div className="small text-muted mb-3"><i className="bi bi-truck me-1" />Add {vnd(quote.freeShippingThreshold - s.subtotal)} more for free shipping</div>
         )}
-        {s && <div className="small text-muted mb-3"><i className="bi bi-gem me-1 text-info" />You will earn <b>{s.pointsEarned}</b> points ({vnd(s.pointsEarned * quote.pointValue)}) with this order.</div>}
+        {s && <div className="small text-muted mb-3"><i className="bi bi-gem me-1" />You will earn <b>{s.pointsEarned}</b> points ({vnd(s.pointsEarned * quote.pointValue)}) with this order</div>}
         {children}
       </div>
     </div>
