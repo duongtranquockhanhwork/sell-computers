@@ -1,9 +1,14 @@
 
 TEAM
 ----
-  <student ID 1>  <full name 1>   - <main responsibilities>
-  <student ID 2>  <full name 2>   - <main responsibilities>
-  <student ID 3>  <full name 3>   - <main responsibilities>
+  No.  Full name                Student ID   GitHub
+  ---  -----------------------  ----------   ------------------------------
+  1    Nguyễn Thanh Tùng        523H0192     https://github.com/weamon17
+  2    Dương Trần Quốc Khánh    523H0040     https://github.com/duongtranquockhanhwork
+  3    Nguyễn Nam Phong         523H0168     https://github.com/namphong10
+
+  Repository    https://github.com/duongtranquockhanhwork/sell-computers
+  Contributors  https://github.com/duongtranquockhanhwork/sell-computers/graphs/contributors
 
 
 CONTENTS OF THE SUBMISSION
@@ -68,7 +73,7 @@ CONTENTS OF THE SUBMISSION
 4. E-MAIL, GOOGLE SIGN-IN AND AI (.env)
 ---------------------------------------
   The submitted source folder already contains a ready ".env" next to
-  docker-compose.yml (Google sign-in, Gmail SMTP and Gemini keys), so
+  docker-compose.yml (Google sign-in and Gemini keys), so
   "docker compose up -d" starts every feature with no extra step. The .env
   file is only in the submission, never in the Git repository.
 
@@ -87,9 +92,10 @@ CONTENTS OF THE SUBMISSION
         http://localhost:8080/api/auth/google/callback
     and set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env. Without them the
     "Continue with Google" button is shown as "not configured".
-    On the OAuth consent screen set the publishing status to "In production"
-    (scopes openid, email, profile need no Google review); in "Testing" status
-    only the listed test users can sign in.
+    Our OAuth app is in Google's "Testing" status, so only the listed test
+    users (the team members) can sign in with Google. To try it with your own
+    account, send us your Google e-mail and we will add it as a test user; the
+    sign-in is also shown in demo.mp4.
 
   * AI ASSISTANT (Google Gemini): create a free API key at
         https://aistudio.google.com/apikey
