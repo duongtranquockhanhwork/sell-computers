@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-// Fonts are bundled with the app (no CDN), so the shop also works offline.
+// Bundled fonts (no CDN)
 import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
@@ -27,8 +27,7 @@ import { AccountLayout, MyOrderDetail, MyOrders, Profile } from './pages/account
 import { EmptyState, Spinner } from './components/common';
 import { Compare, TrackOrder, Wishlist } from './pages/Shopping';
 
-// The administration pages (and Chart.js) are loaded only when an administrator
-// opens them, so shoppers download a much smaller bundle.
+// Admin pages (and Chart.js) are lazy-loaded.
 const named = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })));
 const loadProducts = () => import('./pages/admin/Products');
 const loadManage = () => import('./pages/admin/Manage');

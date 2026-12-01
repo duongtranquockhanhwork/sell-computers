@@ -214,7 +214,7 @@ export default function Catalog() {
         <div className="col-lg-9">
           {brands.length > 1 && (
             <div className="brand-strip mb-3">
-              {/* The 10 brands with most products (and any selected one); the rest behind "+N more". */}
+              {/* top 10 brands (+ selected ones); the rest under "+N more" */}
               {(allBrands ? brands : [...brands].sort((a, b) => b.count - a.count).filter((b, i) => i < BRAND_PILLS || selectedBrands.includes(b.name))).map((b) => (
                 <button key={b.name} className={`brand-pill ${selectedBrands.includes(b.name) ? 'active' : ''}`} onClick={() => toggleBrand(b.name)}>{b.name}<span>{b.count}</span></button>
               ))}

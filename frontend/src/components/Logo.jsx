@@ -1,5 +1,4 @@
-// TechHaven logo: a processor (tech) with a house on its die (haven).
-// `inverted` draws it for dark backgrounds (footer, admin sidebar).
+// Logo: a CPU with a house on the die. `inverted` is for dark backgrounds.
 const PINS = [18, 29.5, 41];
 
 export function LogoMark({ size = 32, inverted = false, className = '' }) {

@@ -1,5 +1,4 @@
-// Serves uploaded images (stored in PostgreSQL) and deterministic SVG product
-// illustrations used by the seed catalogue, so the demo works fully offline.
+// Uploaded images (stored in PostgreSQL) and generated SVG placeholders.
 const express = require('express');
 const db = require('../db');
 const v = require('../lib/http');
@@ -17,9 +16,7 @@ router.get('/media/:id', async (req, res) => {
 
 const esc = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Line drawings per category in the storefront style: ink outlines on a light
-// background, a tinted screen/label that varies per product, one accent detail.
-// Coordinates assume a 400x300 canvas. k = ink, t = tint, a = accent.
+// Placeholder drawings per category (400x300). k = ink, t = tint, a = accent.
 const fan = (cx, cy, r, blades, k) => Array.from({ length: blades }, (_, i) => {
   const ang = (i * 2 * Math.PI) / blades;
   return `<line x1="${cx}" y1="${cy}" x2="${(cx + r * Math.cos(ang)).toFixed(1)}" y2="${(cy + r * Math.sin(ang)).toFixed(1)}" stroke="${k}" stroke-width="1.6"/>`;

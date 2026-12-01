@@ -23,7 +23,7 @@ const PERKS = [
 
 const pad = (n) => String(n).padStart(2, '0');
 
-// The biggest discount of the moment, taken from the live catalogue.
+// Biggest current discount
 function DealOfTheDay() {
   const [p, setP] = useState(null);
   useEffect(() => {
@@ -104,7 +104,7 @@ function Section({ index, title, sub, link, query, items, perPage = 4, extra }) 
   );
 }
 
-// Category block with brand tabs to narrow it down without leaving the page.
+// Category section with brand tabs
 function CategorySection({ cat, index }) {
   const [brands, setBrands] = useState([]);
   const [brand, setBrand] = useState('');
