@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { useCart } from '../lib/cart';
 import { useShopping } from '../lib/shopping';
 import { plural, vnd } from '../lib/format';
@@ -88,10 +89,14 @@ export function CompareBar() {
 }
 
 // Shopping assistant chat
+const WISHLIST_QUESTION = /wishs?-?list|yêu thích|yeu thich|danh sách mong|danh sach mong/i;
+
 function ChatWidget({ onClose }) {
   const [messages, setMessages] = useState([
     { role: 'assistant', text: 'Mình là trợ lý mua hàng của TechHaven. Cho mình biết bạn cần gì, ví dụ "laptop gaming dưới 30 triệu" hoặc "SSD 1TB giá rẻ".\nYou can also ask in English.', products: [] },
   ]);
+  const { user } = useAuth();
+  const { guestWish } = useShopping();
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
@@ -107,6 +112,18 @@ function ChatWidget({ onClose }) {
     setMessages((m) => [...m, { role: 'user', text: message }]);
     setBusy(true);
     try {
+      // The wish list lives in the account (or the browser), not in the assistant service.
+      if (WISHLIST_QUESTION.test(message)) {
+        const r = user
+          ? await api.get('/wishlist?limit=8')
+          : guestWish.length ? await api.get(`/products/by-slugs?slugs=${guestWish.slice(0, 8).map((x) => x.slug).join(',')}`) : { items: [] };
+        const total = user ? r.total : guestWish.length;
+        const reply = total
+          ? `Your wish list has ${total} product${total === 1 ? '' : 's'}${total > r.items.length ? ', here are the latest' : ''}:`
+          : 'Your wish list is empty. Tap the heart on any product to save it here.';
+        setMessages((m) => [...m, { role: 'assistant', text: reply, products: r.items }]);
+        return;
+      }
       const r = await api.post('/assistant/chat', { message, history });
       setMessages((m) => [...m, { role: 'assistant', text: r.reply, products: r.products, engine: r.engine }]);
     } catch (err) {
