@@ -135,20 +135,46 @@ router.get('/products', async (req, res) => {
   });
 });
 
+// Search-as-you-type: best matches from the typo-tolerant search, topped up with
+// name-prefix matches (half-typed words); related categories and the result count.
 router.get('/search/suggest', async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 60);
-  if (q.length < 2) return res.json({ suggestions: [] });
+  if (q.length < 2) return res.json({ products: [], categories: [], total: 0, suggestions: [] });
+  const words = q.split(/\s+/).slice(0, 5).map((w) => `%${w.replace(/[%_\\]/g, (m) => `\\${m}`)}%`);
+  let products;
+  let total;
   try {
-    const r = await fetch(`${config.searchUrl}/suggest?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(1500) });
-    if (!r.ok) throw new Error(String(r.status));
-    return res.json(await r.json());
+    const [prefix, search] = await Promise.all([
+      fetch(`${config.searchUrl}/suggest?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(1500) }).then((r) => (r.ok ? r.json() : { suggestions: [] })),
+      searchViaElastic({ q, sort: 'relevance', page: 1, limit: 6, brands: [] }),
+    ]);
+    const prefixSlugs = (prefix.suggestions || []).map((s) => s.slug);
+    const fromPrefix = await catalog.cardsBySlugs(prefixSlugs);
+    const fromSearch = await catalog.cardsByIds(search.ids);
+    const seen = new Set();
+    products = [...fromSearch, ...fromPrefix].filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, 6);
+    total = Math.max(search.total, products.length);
   } catch {
-    const { rows } = await db.query(
-      `SELECT name, slug FROM products WHERE is_active AND name ILIKE $1 ORDER BY sold_count DESC LIMIT 6`,
-      [`%${q}%`],
-    );
-    return res.json({ suggestions: rows });
+    ({ items: products, total } = await catalog.listCards({ q }, { sort: 'best_selling', limit: 6 }));
   }
+  const { rows } = await db.query(
+    `SELECT c.name, c.slug, COUNT(*)::int AS n
+       FROM products p JOIN categories c ON c.id = p.category_id
+      WHERE p.is_active AND ${words.map((_, i) => `concat_ws(' ', p.name, p.brand, c.name, array_to_string(p.tags, ' ')) ILIKE $${i + 1}`).join(' AND ')}
+      GROUP BY c.id ORDER BY n DESC, c.position LIMIT 3`,
+    words,
+  );
+  let categories = rows.map((r) => ({ name: r.name, slug: r.slug, count: r.n }));
+  if (!categories.length) {
+    const byCat = new Map();
+    for (const p of products) byCat.set(p.category.slug, { ...p.category, count: null });
+    categories = [...byCat.values()].slice(0, 3);
+  }
+  const cards = products.map((p) => ({
+    id: p.id, name: p.name, slug: p.slug, brand: p.brand, image: p.image, price: p.price,
+    compareAtPrice: p.compareAtPrice, discountPercent: p.discountPercent, inStock: p.inStock, category: p.category,
+  }));
+  res.json({ products: cards, categories, total, suggestions: cards.map((p) => ({ name: p.name, slug: p.slug, price: p.price })) });
 });
 
 // Cards for a list of slugs kept in the browser (compare, recently viewed, guest wish list).

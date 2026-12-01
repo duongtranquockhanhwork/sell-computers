@@ -5,70 +5,9 @@ import { useAuth } from '../lib/auth';
 import { useCart } from '../lib/cart';
 import { useShopping } from '../lib/shopping';
 import { CompareBar, FloatingWidgets, MiniCart } from './Widgets';
-import { vnd } from '../lib/format';
 import Logo from './Logo';
 import { CountBadge, usePageEnter } from '../lib/motion';
-
-function SearchBox() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [q, setQ] = useState('');
-  const [suggestions, setSuggestions] = useState([]);
-  const [open, setOpen] = useState(false);
-  const boxRef = useRef(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    if (location.pathname === '/products') setQ(params.get('q') || '');
-  }, [location]);
-
-  useEffect(() => {
-    if (q.trim().length < 2) return setSuggestions([]);
-    const t = setTimeout(() => {
-      api.get(`/search/suggest?q=${encodeURIComponent(q.trim())}`).then((r) => setSuggestions(r.suggestions || [])).catch(() => {});
-    }, 200);
-    return () => clearTimeout(t);
-  }, [q]);
-
-  useEffect(() => {
-    const close = (e) => boxRef.current && !boxRef.current.contains(e.target) && setOpen(false);
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
-
-  const submit = (e) => {
-    e.preventDefault();
-    setOpen(false);
-    navigate(`/products?q=${encodeURIComponent(q.trim())}`);
-  };
-
-  return (
-    <form className="search-box position-relative flex-grow-1" onSubmit={submit} ref={boxRef} role="search">
-      <div className="input-group">
-        <input
-          className="form-control"
-          type="search"
-          placeholder="Search products"
-          value={q}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
-          aria-label="Search products"
-        />
-        <button className="btn btn-primary" type="submit" aria-label="Search"><i className="bi bi-search" /><span className="d-none d-xl-inline ms-2">Search</span></button>
-      </div>
-      {open && suggestions.length > 0 && (
-        <div className="list-group position-absolute w-100 shadow suggest-list">
-          {suggestions.map((s) => (
-            <Link key={s.slug} to={`/products/${s.slug}`} className="list-group-item list-group-item-action d-flex justify-content-between" onClick={() => setOpen(false)}>
-              <span className="text-truncate">{s.name}</span>
-              {s.price ? <span className="text-muted small ms-2 text-nowrap">{vnd(s.price)}</span> : null}
-            </Link>
-          ))}
-        </div>
-      )}
-    </form>
-  );
-}
+import SearchBox from './SearchBox';
 
 export function Header() {
   const { user, logout } = useAuth();

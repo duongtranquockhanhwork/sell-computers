@@ -147,6 +147,35 @@ const SORTS = {
   discount: [{ discountPercent: 'desc' }, { soldCount: 'desc' }],
 };
 
+// Words that name a category, in English and Vietnamese (with and without accents).
+const CATEGORY_WORDS = [
+  ['laptops', ['laptops', 'laptop', 'notebook', 'máy tính xách tay', 'may tinh xach tay']],
+  ['desktop-pcs', ['desktop pc', 'desktop', 'máy bộ', 'may bo', 'máy tính bàn', 'may tinh ban', 'pc']],
+  ['monitors', ['monitors', 'monitor', 'màn hình', 'man hinh']],
+  ['processors', ['processors', 'processor', 'cpu', 'vi xử lý', 'vi xu ly']],
+  ['graphics-cards', ['graphics cards', 'graphics card', 'gpu', 'vga', 'card đồ họa', 'card do hoa', 'card màn hình', 'card man hinh']],
+  ['memory', ['ram', 'memory', 'bộ nhớ', 'bo nho']],
+  ['storage', ['ssd', 'hdd', 'hard drive', 'ổ cứng', 'o cung', 'storage']],
+  ['motherboards', ['motherboards', 'motherboard', 'mainboard', 'bo mạch chủ', 'bo mach chu']],
+  ['power-supplies', ['power supplies', 'power supply', 'psu', 'bộ nguồn', 'bo nguon', 'nguồn', 'nguon']],
+];
+const CATEGORY_PHRASES = CATEGORY_WORDS
+  .flatMap(([slug, words]) => words.map((w) => [slug, w]))
+  .sort((a, b) => b[1].length - a[1].length);
+
+function splitCategoryWords(query) {
+  let rest = ` ${query.toLowerCase()} `;
+  const found = new Set();
+  for (const [slug, phrase] of CATEGORY_PHRASES) {
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[^\\p{L}\\p{N}]|$)`, 'gu');
+    if (re.test(rest)) {
+      found.add(slug);
+      rest = rest.replace(re, '$1 ');
+    }
+  }
+  return { rest: rest.replace(/\s+/g, ' ').trim(), categories: [...found] };
+}
+
 const app = express();
 
 app.get('/health', (req, res) => res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'starting' }));
@@ -167,20 +196,25 @@ app.get('/search', async (req, res) => {
   if (Object.keys(price).length) filter.push({ range: { price } });
   if (req.query.minRating) filter.push({ range: { avgRating: { gte: Number(req.query.minRating) } } });
 
+  // Category words ("ssd", "màn hình") restrict the search to that category;
+  // the other words must match. Only category words: the whole category.
+  const { rest, categories } = splitCategoryWords(q);
+  const should = categories.map((c) => ({ term: { category: { value: c, boost: 6 } } }));
+  if (categories.length) filter.push({ terms: { category: categories } });
   // Exact matches rank first; fuzzy match on names/brands (model numbers are not fuzzed).
-  const must = q
+  const must = rest
     ? [{
       bool: {
         should: [
           {
             multi_match: {
-              query: q,
+              query: rest,
               fields: ['name^4', 'name.suggest^2', 'brand.text^3', 'categoryName^2', 'tags.text^2', 'variants', 'shortDescription', 'description^0.5'],
               operator: 'and',
               boost: 3,
             },
           },
-          { multi_match: { query: q, fields: ['name^2', 'brand.text^2', 'categoryName'], fuzziness: 'AUTO:5,8', operator: 'and' } },
+          { multi_match: { query: rest, fields: ['name^2', 'brand.text^2', 'categoryName'], fuzziness: 'AUTO:5,8', operator: 'and' } },
         ],
         minimum_should_match: 1,
       },
@@ -191,7 +225,7 @@ app.get('/search', async (req, res) => {
       index: INDEX,
       from: (page - 1) * limit,
       size: limit,
-      query: { bool: { must, filter } },
+      query: { bool: { must, filter, should } },
       sort: SORTS[req.query.sort] || SORTS.relevance,
       track_total_hits: true,
       _source: false,
