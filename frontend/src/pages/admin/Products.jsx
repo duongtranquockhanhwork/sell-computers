@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, qs } from '../../lib/api';
 import { date, plural, vnd } from '../../lib/format';
-import { useToast } from '../../lib/toast';
+import { useConfirm, useToast } from '../../lib/toast';
 import { ErrorAlert, Pagination, Spinner } from '../../components/common';
 import ImageManager from '../../components/ImageManager';
 
 export function ProductList() {
   const toast = useToast();
+  const confirm = useConfirm();
   const [params] = useSearchParams();
   const [filters, setFilters] = useState({ q: '', category: '', lowStock: params.get('lowStock') || '', page: 1 });
   const [draft, setDraft] = useState('');
@@ -20,7 +21,7 @@ export function ProductList() {
   useEffect(() => { setData(null); load(); }, [filters]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const remove = async (p) => {
-    if (!window.confirm(`Delete "${p.name}"? Order history keeps a copy of its name and price.`)) return;
+    if (!(await confirm({ title: `Delete "${p.name}"?`, message: 'Order history keeps a copy of its name and price.', confirmLabel: 'Delete' }))) return;
     try {
       await api.del(`/admin/products/${p.id}`);
       toast('Product deleted');
@@ -212,6 +213,7 @@ export function ProductForm() {
 
 export function Categories() {
   const toast = useToast();
+  const confirm = useConfirm();
   const [list, setList] = useState(null);
   const [form, setForm] = useState({ id: null, name: '', description: '', icon: 'box', position: 0 });
   const [error, setError] = useState(null);
@@ -232,7 +234,7 @@ export function Categories() {
     }
   };
   const remove = async (c) => {
-    if (!window.confirm(`Delete category "${c.name}"?`)) return;
+    if (!(await confirm({ title: `Delete category "${c.name}"?`, confirmLabel: 'Delete' }))) return;
     try {
       await api.del(`/admin/categories/${c.id}`);
       toast('Category deleted');

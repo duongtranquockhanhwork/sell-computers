@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { date, vnd } from '../../lib/format';
 import { getSocket } from '../../lib/socket';
-import { useToast } from '../../lib/toast';
+import { useConfirm, useToast } from '../../lib/toast';
 import { EmptyState, ErrorAlert, Pagination, Spinner, StatusBadge } from '../../components/common';
 import { OrderInfo, OrderItems, OrderTimeline, OrderTotals, StatusProgress } from '../../components/OrderView';
 import { AddressFields } from '../Checkout';
@@ -104,6 +104,7 @@ const EMPTY = { recipient: '', phone: '', addressLine: '', ward: '', district: '
 
 function Addresses() {
   const toast = useToast();
+  const confirm = useConfirm();
   const [list, setList] = useState(null);
   const [editing, setEditing] = useState(null); // null | 'new' | id
   const [draft, setDraft] = useState(EMPTY);
@@ -162,7 +163,7 @@ function Addresses() {
               <div className="d-flex gap-2 mt-2">
                 <button className="btn btn-sm btn-outline-secondary" onClick={() => { setDraft({ ...a, isDefault: a.isDefault }); setEditing(a.id); }}>Edit</button>
                 {!a.isDefault && <button className="btn btn-sm btn-outline-primary" onClick={() => act(() => api.post(`/profile/addresses/${a.id}/default`), 'Default address updated')}>Set default</button>}
-                <button className="btn btn-sm btn-outline-danger ms-auto" onClick={() => window.confirm('Delete this address?') && act(() => api.del(`/profile/addresses/${a.id}`), 'Address deleted')}><i className="bi bi-trash" /></button>
+                <button className="btn btn-sm btn-outline-danger ms-auto" onClick={async () => { if (await confirm({ title: 'Delete this address?', confirmLabel: 'Delete' })) act(() => api.del(`/profile/addresses/${a.id}`), 'Address deleted'); }}><i className="bi bi-trash" /></button>
               </div>
             </div>
           </div>
