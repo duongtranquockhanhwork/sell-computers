@@ -77,8 +77,7 @@ export function Pagination({ page, totalPages, onChange, compact = false }) {
 }
 
 export function PriceTag({ price, compareAt, discount, from, size = '', stacked = false }) {
-  // Stacked (product cards): the original price and the badge go on their own
-  // line above the price, so long prices never push other elements out of the card.
+  // Stacked (cards): old price and badge on their own line.
   if (stacked) {
     return (
       <div className={`price-tag stacked ${size}`}>
@@ -150,8 +149,7 @@ export function ProductCard({ p }) {
   );
 }
 
-// A product list with page numbers. Either server-side (query -> /api/products)
-// or client-side (items). Used everywhere products are listed, as required.
+// Paged product grid: from the API (query) or a local list (items).
 export function PagedProducts({ query, items: localItems, perPage = 4, cols = 'col-6 col-lg-3', empty = null, onLoaded }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);

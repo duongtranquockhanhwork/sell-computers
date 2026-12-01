@@ -1,6 +1,4 @@
-/* TechHaven storefront - "spec sheet" visual language.
-   Warm paper background, ink text, one signal colour, thin rules instead of
-   shadows, small radii, and a monospace face for numbers and specifications. */
+/* TechHaven storefront */
 :root {
   --ink: #151515;
   --ink-2: #2a2a28;
@@ -378,12 +376,12 @@ a { text-underline-offset: 3px; }
 }
 .btn-info { --bs-btn-color: var(--ink); --bs-btn-bg: #fff; --bs-btn-border-color: #fff; --bs-btn-hover-color: var(--ink); --bs-btn-hover-bg: var(--paper-2); --bs-btn-hover-border-color: var(--paper-2); --bs-btn-disabled-color: var(--ink); --bs-btn-disabled-bg: #fff; --bs-btn-disabled-border-color: #fff; }
 .text-info { color: var(--accent-ink) !important; }
-/* Nine categories: one row of nine on desktop, a 3 x 3 block below that. */
+/* Categories: 9 columns on desktop, 3 x 3 below */
 @media (min-width: 992px) { .cat-grid { grid-template-columns: repeat(9, 1fr); } .cat-tile { padding: .9rem .8rem; } }
 @media (max-width: 991.98px) { .deal-card .deal-img { aspect-ratio: 21 / 9; } }
 @media (max-width: 575.98px) {
   .hero-facts { display: grid; grid-template-columns: 1fr 1fr; }
   .home-hero .btn-lg { flex: 1 1 auto; font-size: 1rem; padding-inline: 1rem !important; }
 }
-/* Drawn illustrations already have their own margins and caption. */
+/* SVG placeholders already have margins */
 .product-thumb img[src*="/media/gen/"], .gallery-main img[src*="/media/gen/"], .gallery-thumb img[src*="/media/gen/"], .deal-card .deal-img img[src*="/media/gen/"] { padding: 0; }
