@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, qs } from '../../lib/api';
 import { PAYMENT, STATUS, date, dateTime, plural, vnd } from '../../lib/format';
-import { useToast } from '../../lib/toast';
+import { useConfirm, useToast } from '../../lib/toast';
 import { EmptyState, ErrorAlert, Pagination, Spinner, StatusBadge } from '../../components/common';
 import { OrderInfo, OrderItems, OrderTimeline, OrderTotals } from '../../components/OrderView';
 
@@ -74,6 +74,7 @@ export function AdminOrders() {
 export function AdminOrderDetail() {
   const { number } = useParams();
   const toast = useToast();
+  const confirm = useConfirm();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [note, setNote] = useState('');
@@ -82,7 +83,7 @@ export function AdminOrderDetail() {
   useEffect(() => { api.get(`/admin/orders/${number}`).then(setData).catch(setError); }, [number]);
 
   const change = async (status) => {
-    if (status === 'cancelled' && !window.confirm('Cancel this order? Stock and loyalty points will be restored.')) return;
+    if (status === 'cancelled' && !(await confirm({ title: 'Cancel this order?', message: 'Stock and loyalty points will be restored.', confirmLabel: 'Cancel order' }))) return;
     setBusy(true);
     try {
       const r = await api.patch(`/admin/orders/${number}/status`, { status, note: note || undefined });
@@ -139,6 +140,7 @@ export function AdminOrderDetail() {
 // ---------------- Users ----------------
 export function AdminUsers() {
   const toast = useToast();
+  const confirm = useConfirm();
   const [f, setF] = useState({ q: '', status: '', page: 1 });
   const [draft, setDraft] = useState('');
   const [data, setData] = useState(null);
@@ -168,7 +170,7 @@ export function AdminUsers() {
   };
   const toggleBan = async (u) => {
     const banned = !u.is_banned;
-    if (!window.confirm(`${banned ? 'Ban' : 'Unban'} ${u.email}?`)) return;
+    if (!(await confirm({ title: `${banned ? 'Ban' : 'Unban'} this user?`, message: u.email, confirmLabel: banned ? 'Ban' : 'Unban', danger: banned }))) return;
     try {
       await api.post(`/admin/users/${u.id}/ban`, { banned });
       toast(banned ? 'User banned' : 'User unbanned');
